@@ -205,7 +205,7 @@ function doPost(e) {
     }
     if (String(d.pin) !== String(c.pin)) return out({ ok: false, error: 'pin' });
     const r = admin(d, c);
-    CACHE.remove('state'); CACHE.remove('bl');
+    CACHE.remove('state'); CACHE.put('bl', JSON.stringify(battles()), 60);
     return out(r);
   } catch (err) {
     return out({ ok: false, error: String(err) });
@@ -214,13 +214,14 @@ function doPost(e) {
   }
 }
 
-// Stato delle sfide tenuto in memoria per 5 secondi: i voti non leggono il foglio (limite di letture simultanee).
-// Ogni azione della regia lo svuota, quindi apertura, chiusura e azzeramento valgono subito.
+// Stato delle sfide tenuto in memoria (60 s): i voti non leggono il foglio (limite di letture simultanee).
+// Ogni azione della regia lo ricarica subito, quindi apertura, chiusura e azzeramento valgono all'istante;
+// la scadenza del timer è ricontrollata a ogni voto.
 function battlesCached() {
   const s = CACHE.get('bl');
   if (s) return JSON.parse(s);
   const list = battles();
-  CACHE.put('bl', JSON.stringify(list), 5);
+  CACHE.put('bl', JSON.stringify(list), 60);
   return list;
 }
 
