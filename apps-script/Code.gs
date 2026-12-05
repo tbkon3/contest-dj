@@ -73,8 +73,38 @@ function setCell(id, col, value) {
   if (r > 0) sh('Sfide').getRange(r, col).setValue(value);
 }
 
+// I voti del pubblico sono voci indipendenti nella memoria dello script: V|sfida|giro|telefono = scelta|ora.
+// Scritture in parallelo senza code; il foglio Voti è un registro aggiornato in blocco (syncVotes).
+function votesAll(props) {
+  props = props || PROPS.getProperties();
+  const out = [];
+  Object.keys(props).forEach(k => {
+    if (k.indexOf('V|') !== 0) return;
+    const p = k.split('|'), v = String(props[k]).split('|');
+    out.push({ b: p[1], round: p[2], tok: p.slice(3).join('|'), c: Number(v[0]) || 0, t: Number(v[1]) || 0 });
+  });
+  return out;
+}
+
+function currentVotes(list, props) {
+  props = props || PROPS.getProperties();
+  const rounds = {};
+  list.forEach(b => { rounds[b.id] = b.round; });
+  return votesAll(props).filter(v => rounds[v.b] === v.round).sort((a, b) => a.t - b.t);
+}
+
 function countVotes(id) {
-  return sh('Voti').getDataRange().getValues().slice(1).filter(r => String(r[1]) === id).length;
+  const props = PROPS.getProperties(), r = String(props['r_' + id] || '0'), pre = 'V|' + id + '|' + r + '|';
+  return Object.keys(props).filter(k => k.indexOf(pre) === 0).length;
+}
+
+function syncVotes() {
+  const all = battles(), names = {};
+  all.forEach(b => { names[b.id] = b; });
+  const rows = currentVotes(all).map(v => [new Date(v.t), v.b, v.tok, v.c, names[v.b] ? (v.c === 1 ? names[v.b].dj1 : names[v.b].dj2) : '']);
+  const s = sh('Voti'), last = s.getLastRow();
+  if (last > 1) s.getRange(2, 1, last - 1, 5).clearContent();
+  if (rows.length) s.getRange(2, 1, rows.length, 5).setValues(rows);
 }
 
 function weight(c) { return Math.min(100, Math.max(0, num(c.peso_giuria, 70))); }
@@ -142,14 +172,15 @@ function doGet(e) {
     if (p.a === 'admin') {
       const c = cfg();
       if (String(p.pin) !== String(c.pin)) return out({ ok: false, error: 'pin' });
+      const bl = battles();
       return out({
         ok: true, now: Date.now(),
         config: {
           juryWeight: weight(c), juryPin: String(c.pin_giuria || ''), current: String(c.sfida_corrente || ''),
           duration: num(c.durata_voto, 60), screen: screenCfg(c)
         },
-        battles: battles(),
-        votes: table('Voti').map(r => ({ b: String(r.sfida), c: Number(r.scelta) || 0 })),
+        battles: bl,
+        votes: currentVotes(bl).map(v => ({ b: v.b, c: v.c })),
         jury: juryRows()
       });
     }
@@ -190,24 +221,11 @@ function vote(d) {
   if (tok.length < 8) return { ok: false, error: 'token' };
   const choice = Number(d.choice);
   if (choice !== 1 && choice !== 2) return { ok: false, error: 'voto' };
-  // Un voto per telefono e per sfida: chiave sfida+giro+telefono in cache
-  const key = 'v:' + b.id + ':' + b.round + ':' + tok;
-  if (CACHE.get(key)) return { ok: false, error: 'gia_votato' };
-  // In coda solo la prenotazione della riga (pochi ms); la scrittura avviene in parallelo su righe diverse.
-  // Due scritture sulla stessa riga si sovrascriverebbero: per questo ogni voto ha la sua riga riservata.
-  const s = sh('Voti');
-  const lock = LockService.getScriptLock();
-  try { lock.waitLock(15000); } catch (x) { return { ok: false, error: 'occupato' }; }
-  let row;
-  try {
-    if (CACHE.get(key)) return { ok: false, error: 'gia_votato' };
-    CACHE.put(key, '1', 21600);
-    row = Number(PROPS.getProperty('voti_next')) || 0;
-    const last = s.getLastRow();
-    if (row <= last) row = last + 1;
-    PROPS.setProperty('voti_next', String(row + 1));
-  } finally { lock.releaseLock(); }
-  s.getRange(row, 1, 1, 5).setValues([[new Date(), b.id, tok, choice, choice === 1 ? b.dj1 : b.dj2]]);
+  // Un voto per telefono e per sfida: la chiave sfida+giro+telefono esiste una volta sola
+  const key = 'V|' + b.id + '|' + b.round + '|' + tok;
+  if (CACHE.get(key) || PROPS.getProperty(key) !== null) return { ok: false, error: 'gia_votato' };
+  PROPS.setProperty(key, choice + '|' + Date.now());
+  CACHE.put(key, '1', 21600);
   return { ok: true };
 }
 
@@ -240,17 +258,15 @@ function admin(d, c) {
       return { ok: true };
     }
     case 'close':
-      setCell(id, COL.stato, 'chiusa'); setCell(id, COL.chiude, ''); return { ok: true };
+      setCell(id, COL.stato, 'chiusa'); setCell(id, COL.chiude, ''); syncVotes(); return { ok: true };
+    case 'sync':
+      syncVotes(); return { ok: true };
     case 'reset': {
-      const s = sh('Voti'), v = s.getDataRange().getValues();
-      const keep = v.filter((row, i) => i === 0 || String(row[1]) !== id);
-      if (keep.length !== v.length) {
-        s.getRange(1, 1, v.length, v[0].length).clearContent();
-        s.getRange(1, 1, keep.length, v[0].length).setValues(keep);
-      }
-      PROPS.setProperty('voti_next', String(keep.length + 1));
+      const props = PROPS.getProperties();
+      Object.keys(props).forEach(k => { if (k.indexOf('V|' + id + '|') === 0) PROPS.deleteProperty(k); });
       PROPS.setProperty('r_' + id, String(Date.now()));
       setCfg('rivela', 0);
+      syncVotes();
       const r = battleRow(id);
       if (r > 0) { sh('Sfide').getRange(r, COL.stato).setValue('attesa'); sh('Sfide').getRange(r, COL.chiude, 1, 3).setValues([['', '', '']]); }
       return { ok: true };
@@ -262,6 +278,7 @@ function admin(d, c) {
       sh('Sfide').getRange(r, COL.stato).setValue('proclamata');
       sh('Sfide').getRange(r, COL.chiude, 1, 3).setValues([['', side, JSON.stringify(d.result || {}).slice(0, 2000)]]);
       setCfg('sfida_corrente', id);
+      syncVotes();
       return { ok: true };
     }
     case 'unwinner': {
