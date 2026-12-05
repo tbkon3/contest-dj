@@ -33,7 +33,7 @@ input[type=range]{accent-color:var(--lime);padding:0;border:0;background:none}
 .res tr.win td{color:var(--lime);font-weight:800}
 .jgrid{width:100%;border-collapse:collapse}.jgrid td,.jgrid th{padding:8px 6px;border-bottom:1px solid var(--line)}
 .jgrid td input{width:84px;text-align:center}.jgrid th:not(:first-child),.jgrid td:not(:first-child){text-align:center}
-.brow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 150px minmax(0,1fr) 150px auto auto;gap:8px;margin-bottom:8px;align-items:center}
+.brow{display:grid;grid-template-columns:104px minmax(0,1.2fr) minmax(0,1fr) 150px minmax(0,1fr) 150px auto auto;gap:8px;margin-bottom:8px;align-items:center}
 .brow select{padding:8px 6px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 label.f{display:block;font-size:14px;color:var(--mut)}label.f input,label.f select{margin-top:4px}
@@ -43,6 +43,21 @@ label.f{display:block;font-size:14px;color:var(--mut)}label.f input,label.f sele
 .waitbox{padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--line)}
 label.tog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:700;cursor:pointer}label.tog input{width:26px;height:26px;min-height:0;accent-color:var(--lime)}
 #gate{max-width:380px;margin:18vh auto 0;text-align:center}#gate input{text-align:center;font-size:24px;letter-spacing:.3em;margin:16px 0}
+.act{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--mut);cursor:pointer;white-space:nowrap}.act input{width:24px;height:24px;min-height:0;accent-color:var(--lime)}.act.on{color:var(--lime)}
+.brow.off>:not(.act){opacity:.45}
+.acount{display:inline-block;margin:0 0 12px;padding:4px 12px;border-radius:99px;background:#1a2023;font-weight:800}.acount.full{background:var(--lime);color:#0a0d00}
+.jhead{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}.jhead>div:first-child{flex:1 1 300px}
+.jqr{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--ink);background:#1a2023;border:1px solid var(--line);border-radius:14px;padding:10px 14px 10px 10px}
+.jqr .q{width:96px;height:96px;border-radius:8px;overflow:hidden;flex:none}.jqr .q svg{width:100%;height:100%;display:block}
+.jqr b{display:block;font-size:15px}.jqr span{font-size:13px;color:var(--mut);word-break:break-all}
+.phbox{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.phup{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start}
+.phprev{width:120px;height:120px;border-radius:14px;background:#1a2023 center/cover no-repeat;border:1px dashed var(--line);display:grid;place-items:center;font-size:12px;color:var(--mut);text-align:center}
+.phform{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.phform input[type=text]{max-width:260px}.phform input[type=file]{max-width:320px;padding:8px}
+.phlist{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.ph{width:132px;background:#1a2023;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:13px}
+.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#0d1112;display:block;margin-bottom:6px}.ph b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ph button{min-height:34px;padding:0 10px;margin-top:6px;font-size:13px;width:100%}
+@media(max-width:760px){.phup{grid-template-columns:1fr}.brow>.act,.brow>span:first-child{grid-column:1/-1}}
 @media(max-width:760px){.live{grid-template-columns:1fr 1fr}.live>div:first-child{grid-column:1/-1}.num{text-align:left}.brow{grid-template-columns:1fr 1fr}.brow>*:first-child{grid-column:1/-1}}
 </style>
 </head>
@@ -92,6 +107,10 @@ label.tog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:7
       </div>
       <div class="row" id="winBtns"></div>
       <p class="note" id="winNote"></p>
+      <details id="manBox" style="margin-top:12px"><summary class="small" style="font-weight:800">Decisione manuale (salta la votazione)</summary>
+        <p class="note" style="margin-top:6px">Il vincitore viene deciso da te, senza tenere conto di voti e giuria. Se la votazione è aperta si chiude. Sullo schermo non compaiono punteggi per questa sfida.</p>
+        <div class="row" id="manBtns"></div>
+      </details>
       <div class="row" id="finalRow" style="margin-top:12px"><button id="bFinal" type="button"></button><span id="finalNote" class="mut small"></span></div>
     </div>
     <div class="wbox">
@@ -125,8 +144,9 @@ label.tog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:7
   </section>
 
   <section class="card">
-    <h2>Giuria</h2>
-    <p class="mut small" id="jInfo"></p>
+    <div class="jhead"><div><h2>Giuria</h2>
+    <p class="mut small" id="jInfo"></p></div>
+    <a class="jqr" id="jQr" href="/giuria" target="_blank" rel="noopener"><div class="q" id="jQrImg"></div><div><b>Pagina giuria</b><span>contest-dj.vercel.app/giuria</span><span style="display:block">PIN giurati: <b id="jPin" style="display:inline;color:var(--lime)"></b></span></div></a></div>
     <div style="overflow-x:auto"><table class="res" style="margin-bottom:18px"><thead><tr><th>Giurato</th><th id="jhA">DJ 1</th><th id="jhB">DJ 2</th><th></th></tr></thead><tbody id="jTab"></tbody></table></div>
     <p class="small" style="font-weight:800;margin:0 0 8px">Inserisci o correggi un voto da qui</p>
     <input id="juror" placeholder="Nome del giurato" style="max-width:320px" aria-label="Nome del giurato">
@@ -143,12 +163,22 @@ label.tog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:7
 
   <section class="card">
     <h2>Sfide</h2>
-    <p class="mut small">Per ogni DJ scegli la foto. Per DJ senza foto ci sono le sagome della locandina: A ragazzo, B ragazza con coda, C ragazzo, D ragazzo con cappellino.</p>
+    <p class="mut small">Spunta <b>Stasera</b> per le sfide della serata (massimo 4): solo quelle compaiono sullo schermo, sui telefoni e nella pagina della giuria. Per ogni DJ scegli la foto; per DJ senza foto ci sono le sagome della locandina (A ragazzo, B ragazza con coda, C ragazzo, D ragazzo con cappellino).</p>
+    <span class="acount" id="aCount"></span>
     <div id="bList"></div>
-    <div class="brow"><input id="nName" placeholder="Nome sfida" aria-label="Nome nuova sfida"><input id="nA" placeholder="DJ 1" aria-label="DJ 1"><select id="nIa" aria-label="Volto DJ 1"></select><input id="nB" placeholder="DJ 2" aria-label="DJ 2"><select id="nIb" aria-label="Volto DJ 2"></select><button id="nAdd" type="button">Aggiungi</button><span></span></div>
+    <div class="brow"><span></span><input id="nName" placeholder="Nome sfida" aria-label="Nome nuova sfida"><input id="nA" placeholder="DJ 1" aria-label="DJ 1"><select id="nIa" aria-label="Volto DJ 1"></select><input id="nB" placeholder="DJ 2" aria-label="DJ 2"><select id="nIb" aria-label="Volto DJ 2"></select><button id="nAdd" type="button">Aggiungi</button><span></span></div>
+    <div class="phbox">
+      <h3 style="margin:0 0 6px;font-size:18px">Foto dei DJ</h3>
+      <p class="mut small" style="margin:0 0 12px">Carica la foto di un nuovo concorrente: viene ritagliata quadrata e compressa, poi la trovi nei menu delle foto qui sopra. Meglio una foto già scontornata (PNG con sfondo trasparente) e con il viso al centro.</p>
+      <div class="phup"><div class="phprev" id="phPrev">Anteprima</div>
+        <div><div class="phform"><input id="phName" type="text" placeholder="Nome del DJ" aria-label="Nome del DJ per la foto"><input id="phFile" type="file" accept="image/png,image/jpeg,image/webp" aria-label="File della foto"><button id="phSave" class="go" type="button" disabled>Carica foto</button></div>
+        <p class="mut small" id="phMsg" style="margin:8px 0 0"></p></div></div>
+      <div class="phlist" id="phList"></div>
+    </div>
   </section>
 </main>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="/config.js"></script>
 <script src="/common.js"></script>
 <script>
@@ -159,10 +189,15 @@ const FACE_OPTS=[['seba','Foto Seba Beaz'],['diana','Foto Diana'],['alexis','Fot
 let PIN='';try{PIN=sessionStorage.getItem('cdj_pin')||''}catch(e){}
 let D=null,busy=false,lastOk=0,gen=0;
 // conferme in sospeso: sopravvivono agli aggiornamenti automatici (6 secondi per confermare)
-const pend={};const pending=k=>pend[k]&&pend[k]>Date.now();const arm=k=>{pend[k]=Date.now()+6000;render();setTimeout(()=>{if(D)render()},6100)};
-const cur=()=>D&&D.battles.find(b=>b.id===D.config.current)||null;
+const pend={};// proclamazione dopo ogni sfida: la schermata di attesa non deve coprirla
+const afterWin=r=>{if(r&&r.ok&&D&&D.config.screen&&D.config.screen.mode==='sfida'&&D.config.screen.wait===1)act('config',{wait:0})};
+const pending=k=>pend[k]&&pend[k]>Date.now();const arm=k=>{pend[k]=Date.now()+6000;render();setTimeout(()=>{if(D)render()},6100)};
+const cur=()=>D&&ACT().find(b=>b.id===D.config.current)||null;
 const el=(t,txt)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;return e};
-const faceSel=(v)=>{const s=el('select');for(const [k,l] of FACE_OPTS){const o=el('option',l);o.value=k;s.append(o)}s.value=v||'a';return s};
+const faceOpts=()=>{const up=(D&&D.photos||[]).map(p=>[p.key,'Foto '+p.name+' (caricata)']);return FACE_OPTS.slice(0,4).concat(up,FACE_OPTS.slice(4))};
+const faceSel=(v)=>{const s=el('select');for(const [k,l] of faceOpts()){const o=el('option',l);o.value=k;s.append(o)}if(v&&![...s.options].some(o=>o.value===v)){const o=el('option','Foto '+v+' (non trovata)');o.value=v;s.append(o)}s.value=v||'a';return s};
+// sfide della serata (massimo 4): solo queste vanno su schermo, telefoni e giuria
+const MAX_ACTIVE=4;const JURY_URL=(window.CDJ_VOTE_URL||location.origin+'/vota').replace(/\/vota$/,'/giuria');const ACT=()=>D?D.battles.filter(x=>x.active!==false):[];
 for(const [id,v] of [['nIa','a'],['nIb','b']]){const s=faceSel(v);$(id).innerHTML=s.innerHTML;$(id).value=v}
 
 // gen: ogni azione invalida le letture partite prima, così un dato vecchio non annulla una modifica appena fatta
@@ -194,8 +229,8 @@ setInterval(tick,250);
 function render(){
   $('gate').hidden=true;$('app').hidden=false;
   const b=cur(),st=statusOf(b);
-  const pick=$('pick'),key=D.battles.map(x=>x.id+x.name+x.dj1+x.dj2+x.img1+x.img2).join('|');
-  if(pick.dataset.k!==key){pick.innerHTML='';for(const x of D.battles){const o=el('option',x.name+' — '+x.dj1+' vs '+x.dj2);o.value=x.id;pick.append(o)}pick.dataset.k=key}
+  const pick=$('pick'),key=D.battles.map(x=>x.id+x.name+x.dj1+x.dj2+x.img1+x.img2+(x.active!==false)+x.status).join('|')+(D.photos||[]).map(p=>p.key+p.at).join('|');
+  if(pick.dataset.k!==key){pick.innerHTML='';if(!ACT().length){const o=el('option','Nessuna sfida attiva: spuntale in fondo alla pagina');o.value='';pick.append(o)}for(const x of ACT()){const o=el('option',x.name+' — '+x.dj1+' vs '+x.dj2);o.value=x.id;pick.append(o)}pick.dataset.k=key}
   if(b&&document.activeElement!==pick)pick.value=b.id;
   const vs=$('liveVs');vs.textContent='';if(b){vs.append(b.dj1);vs.append(el('b','VS'));vs.append(b.dj2)}
   const mine=b?D.votes.filter(v=>v.b===b.id):[];
@@ -210,9 +245,9 @@ function render(){
   // proclamazione
   const mode=(D.config.screen&&D.config.screen.mode)||'fine',revealOn=!!(D.config.screen&&D.config.screen.reveal===1),endMode=mode==='fine';
   if(document.activeElement!==$('pMode'))$('pMode').value=mode;
-  const decided=D.battles.filter(x=>x.status==='proclamata'&&x.winner);
+  const decided=ACT().filter(x=>x.status==='proclamata'&&x.winner);
   $('finalRow').style.display=endMode||revealOn?'':'none';
-  if(!$('bFinal').dataset.c)$('bFinal').textContent=revealOn?'Togli i vincitori dallo schermo':'Mostra i vincitori sullo schermo ('+decided.length+'/'+D.battles.length+' sfide decise)';
+  if(!$('bFinal').dataset.c)$('bFinal').textContent=revealOn?'Togli i vincitori dallo schermo':'Mostra i vincitori sullo schermo ('+decided.length+'/'+ACT().length+' sfide decise)';
   $('bFinal').className=revealOn?'':'go';$('bFinal').disabled=!revealOn&&!decided.length;
   $('finalNote').textContent=revealOn?'Sullo schermo: '+decided.map(x=>x.winner===1?x.dj1:x.dj2).join(', '):decided.length?'Decisi: '+decided.map(x=>x.name+' → '+(x.winner===1?x.dj1:x.dj2)).join(' · '):'Decidi il vincitore di ogni sfida, poi mostrali tutti insieme.';
   const wb=$('winBtns');wb.innerHTML='';
@@ -226,14 +261,22 @@ function render(){
       $('winNote').textContent=lead?'In testa: '+(lead===1?b.dj1:b.dj2)+' ('+CDJ.fmt(lead===1?A.F:B.F)+' contro '+CDJ.fmt(lead===1?B.F:A.F)+'). Il primo clic chiede conferma.':(A.F==null&&B.F==null?'Ancora nessun voto.':'Parità: scegli tu il vincitore.');
       [[1,b.dj1],[2,b.dj2]].forEach(([s,n])=>{const k='win'+b.id+s,armed=pending(k);const btn=el('button',armed?'Conferma: vince '+n:(endMode?'Decidi: vince ':'Proclama ')+n);btn.type='button';btn.dataset.c=s;if(s===lead)btn.classList.add('lead');if(armed)btn.classList.add('go');
         btn.onclick=()=>{if(!pending(k)){arm(k);return}delete pend[k];
-          const r={j1:A.J,j2:B.J,p1:A.P.pct,p2:B.P.pct,f1:A.F,f2:B.F,v1:A.P.n,v2:B.P.n};act('winner',{id:b.id,side:s,result:r})};
+          const r={j1:A.J,j2:B.J,p1:A.P.pct,p2:B.P.pct,f1:A.F,f2:B.F,v1:A.P.n,v2:B.P.n};act('winner',{id:b.id,side:s,result:r}).then(afterWin)};
         wb.append(btn)});
     }
   }else $('winNote').textContent='';
 
+  // decisione manuale
+  const mb=$('manBtns');mb.innerHTML='';
+  if(b&&st!=='proclamata'){[[1,b.dj1],[2,b.dj2]].forEach(([s,n])=>{const k='man'+b.id+s,armed=pending(k);const btn=el('button',armed?'Conferma: vince '+n+' (a mano)':'Vince '+n);btn.type='button';if(armed)btn.classList.add('go');
+    btn.onclick=()=>{if(!pending(k)){arm(k);return}delete pend[k];act('winner',{id:b.id,side:s,result:{manual:1}}).then(afterWin)};mb.append(btn)})}
+  else if(b){const p=el('span',b.result&&b.result.manual?'Vincitore deciso a mano: '+(b.winner===1?b.dj1:b.dj2)+'. Usa "Annulla decisione" qui sopra per cambiarlo.':'Vincitore già deciso: per cambiarlo usa "Annulla decisione" qui sopra.');p.className='mut small';mb.append(p)}
+
   // giuria
   $('jA').textContent=$('jhA').textContent=b?b.dj1:'DJ 1';$('jB').textContent=$('jhB').textContent=b?b.dj2:'DJ 2';
-  $('jInfo').textContent='I giurati votano dal telefono su '+location.origin+'/giuria con il PIN giuria '+(D.config.juryPin||'(vedi foglio Config)')+'. Possono votare e correggere ogni sfida fino alla sua proclamazione.';
+  $('jInfo').textContent='I giurati inquadrano il QR, inseriscono nome e PIN e votano dal telefono. Possono votare e correggere ogni sfida fino alla sua proclamazione.';
+  $('jPin').textContent=D.config.juryPin||'(vedi foglio Config)';
+  if(!$('jQrImg').firstChild&&window.qrcode)$('jQrImg').innerHTML=CDJ.qrSvg(JURY_URL,'QR per aprire la pagina della giuria');
   const jt=$('jTab'),js=D.jury.filter(j=>b&&j.b===b.id);jt.innerHTML='';
   if(!js.length){const tr=el('tr'),td=el('td','Nessun voto della giuria per questa sfida');td.colSpan=4;td.className='mut';tr.append(td);jt.append(tr)}
   for(const j of js){
@@ -245,13 +288,13 @@ function render(){
 
   // risultati
   const rb=$('res');rb.innerHTML='';
-  for(const x of D.battles){
+  for(const x of ACT()){
     const A=CDJ.finalScore(D,x,'a'),B=CDJ.finalScore(D,x,'b');
     const win=x.status==='proclamata'?(x.winner===1?'a':'b'):(A.F!=null&&B.F!=null&&A.F!==B.F?(A.F>B.F?'a':'b'):null);
     [['a',x.dj1,A],['b',x.dj2,B]].forEach(([s,dj,R],i)=>{
       const tr=el('tr');if(win===s)tr.className='win';
       const pub=R.p10==null?'–':Math.round(R.P.pct)+'% · '+CDJ.fmt(R.p10);
-      for(const v of [i?'':x.name+(x.status==='proclamata'?' (proclamata)':''),dj+(win===s?' ✓':''),CDJ.fmt(R.J),pub,String(R.P.n),CDJ.fmt(R.F)])tr.append(el('td',v));
+      for(const v of [i?'':x.name+(x.status==='proclamata'?(x.result&&x.result.manual?' (decisa a mano)':' (decisa)'):''),dj+(win===s?' ✓':''),CDJ.fmt(R.J),pub,String(R.P.n),CDJ.fmt(R.F)])tr.append(el('td',v));
       rb.append(tr)})}
   const w=D.config.juryWeight;
   $('resNote').textContent='Punteggi in decimi. Giuria: media dei 4 criteri di tutti i giurati. Pubblico: quota di voti ricevuti (60% dei voti = 6,00). Finale: giuria '+w+'% + pubblico '+(100-w)+'%.';
@@ -269,16 +312,64 @@ function render(){
 
   // sfide
   const bl=$('bList');
+  renderPhotos();
   if(bl.dataset.k!==key&&!bl.contains(document.activeElement)){bl.innerHTML='';
-    for(const x of D.battles){const r=el('div');r.className='brow';
+    const nAct=ACT().length;
+    for(const x of D.battles){const on=x.active!==false,r=el('div');r.className='brow'+(on?'':' off');
+      const lab=el('label');lab.className='act'+(on?' on':'');const cb=el('input');cb.type='checkbox';cb.checked=on;cb.disabled=(!on&&nAct>=MAX_ACTIVE)||(on&&statusOf(x)==='aperta');
+      lab.title=cb.disabled?(on?'Chiudi prima la votazione':'Già 4 sfide attive: togline una'):'';cb.setAttribute('aria-label','Sfida attiva stasera: '+x.name);
+      cb.onchange=()=>{x.active=cb.checked;cb.blur();bl.dataset.k='';pick.dataset.k='';render();act('active',{id:x.id,on:cb.checked?1:0})};lab.append(cb,el('span','Stasera'));
       const inp=(v,ph)=>{const i=el('input');i.value=v;i.placeholder=ph;i.setAttribute('aria-label',ph);return i};
       const n=inp(x.name,'Nome sfida'),a=inp(x.dj1,'DJ 1'),ia=faceSel(x.img1||'a'),c=inp(x.dj2,'DJ 2'),ib=faceSel(x.img2||'b');
       ia.setAttribute('aria-label','Volto DJ 1');ib.setAttribute('aria-label','Volto DJ 2');
       const sv=el('button','Salva');sv.type='button';sv.onclick=()=>act('battle',{id:x.id,name:n.value.trim(),dj1:a.value.trim(),dj2:c.value.trim(),img1:ia.value,img2:ib.value});
       const d=el('button','Elimina');d.type='button';d.onclick=()=>{if(d.dataset.c)act('delBattle',{id:x.id});else{d.dataset.c=1;d.textContent='Conferma'}};
-      r.append(n,a,ia,c,ib,sv,d);bl.append(r)}
+      r.append(lab,n,a,ia,c,ib,sv,d);bl.append(r)}
     bl.dataset.k=key}
 }
+
+// sfide attive + foto caricate
+function renderPhotos(){
+  const n=ACT().length,ac=$('aCount');ac.textContent='Sfide attive stasera: '+n+'/'+MAX_ACTIVE;ac.classList.toggle('full',n>=MAX_ACTIVE);
+  const list=D.photos||[],pl=$('phList'),used=new Set(D.battles.flatMap(x=>[x.img1,x.img2]));
+  const k=list.map(p=>p.key+p.at+used.has(p.key)).join('|')+'#'+Object.keys(pend).filter(pending).join();
+  if(pl.dataset.k===k)return;pl.dataset.k=k;pl.innerHTML='';
+  for(const id of ['nIa','nIb']){const s=$(id);if(document.activeElement===s)continue;const v=s.value;s.innerHTML=faceSel(v).innerHTML;s.value=v}
+  if(!list.length){pl.append(el('p','Nessuna foto caricata.'));pl.firstChild.className='mut small';return}
+  for(const p of list){const c=el('div');c.className='ph';const im=el('img');im.alt='';CDJ.setFace(im,p.key,1);
+    const kd='ph'+p.key,d=el('button',pending(kd)?'Conferma':'Elimina');d.type='button';
+    if(used.has(p.key)){d.disabled=true;d.title='Usata in una sfida: cambia prima la foto della sfida'}
+    d.onclick=async()=>{if(!pending(kd))return arm(kd);delete pend[kd];await act('delPhoto',{key:p.key})};
+    c.append(im,el('b',p.name),d);pl.append(c)}
+}
+const slug=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30);
+let phData='';
+// ritaglio quadrato centrato 640x640, compresso finché sta nel limite del foglio
+async function prepPhoto(file){
+  const url=URL.createObjectURL(file);
+  try{const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=url});
+    const S=640,cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d');
+    const s=Math.min(img.naturalWidth,img.naturalHeight);g.drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,S,S);
+    for(const q of [.9,.8,.7,.6,.5,.4]){const d=cv.toDataURL('image/webp',q);if(d.startsWith('data:image/webp')&&d.length<=225000)return d}
+    for(const q of [.85,.7,.55,.4]){const d=cv.toDataURL('image/jpeg',q);if(d.length<=225000)return d}
+    return ''}
+  finally{URL.revokeObjectURL(url)}
+}
+const phCheck=()=>{$('phSave').disabled=!phData||!slug($('phName').value)};
+$('phName').oninput=phCheck;
+$('phFile').onchange=async()=>{const f=$('phFile').files[0];phData='';$('phPrev').style.backgroundImage='';$('phPrev').textContent='Anteprima';phCheck();if(!f)return;
+  $('phMsg').textContent='Preparo la foto…';
+  try{phData=await prepPhoto(f)}catch(e){phData=''}
+  if(!phData){$('phMsg').textContent='Non riesco a leggere questa immagine: prova con un PNG o JPG.';return}
+  $('phPrev').textContent='';$('phPrev').style.backgroundImage='url('+phData+')';
+  if(!$('phName').value.trim())$('phName').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').slice(0,40);
+  $('phMsg').textContent='Pronta ('+Math.round(phData.length*0.75/1024)+' KB). Controlla il nome e premi Carica foto.';phCheck()};
+$('phSave').onclick=async()=>{const name=$('phName').value.trim().slice(0,40);let key=slug(name);
+  if(!key||!phData)return;if(['a','b','c','d','diana','seba','morell','alexis'].includes(key))key=(key+'-2').slice(0,30);
+  $('phSave').disabled=true;$('phMsg').textContent='Carico…';
+  const r=await act('photo',{key,name,data:phData});
+  if(r&&r.ok){$('phMsg').textContent='Foto di '+name+' caricata: ora la trovi nei menu delle sfide.';phData='';$('phFile').value='';$('phName').value='';$('phPrev').style.backgroundImage='';$('phPrev').textContent='Anteprima';$('bList').dataset.k='';render()}
+  else{$('phMsg').textContent='Caricamento non riuscito'+(r&&r.error?' ('+r.error+')':'')+'.';phCheck()}};
 
 // anteprima dello schermo in scala
 let prevKey='';

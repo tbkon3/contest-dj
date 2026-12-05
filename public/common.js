@@ -47,11 +47,11 @@ window.CDJ = (() => {
     else if (J != null && p10 != null) F = J * w + p10 * (1 - w); else if (J != null) F = J; else if (p10 != null) F = p10;
     return { J, P, p10, F };
   }
-  function qrSvg(text) {
+  function qrSvg(text, label) {
     const q = qrcode(0, 'M'); q.addData(text); q.make();
     const n = q.getModuleCount(), m = 2; let p = '';
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
-    return '<svg viewBox="0 0 ' + (n + 2 * m) + ' ' + (n + 2 * m) + '" shape-rendering="crispEdges" role="img" aria-label="QR per votare"><rect width="100%" height="100%" fill="#fff"/><path d="' + p + '" fill="#07090a"/></svg>';
+    return '<svg viewBox="0 0 ' + (n + 2 * m) + ' ' + (n + 2 * m) + '" shape-rendering="crispEdges" role="img" aria-label="' + (label || 'QR per votare') + '"><rect width="100%" height="100%" fill="#fff"/><path d="' + p + '" fill="#07090a"/></svg>';
   }
   // Volti stilizzati presi dalla locandina
   // a-d: silhouette della locandina; gli altri: foto scontornate dei DJ
@@ -63,5 +63,19 @@ window.CDJ = (() => {
   const syncClock = serverNow => { if (serverNow) offset = serverNow - Date.now(); };
   const now = () => Date.now() + offset;
   const left = b => b && b.status === 'aperta' && b.closesAt ? Math.max(0, b.closesAt - now()) : null;
-  return { API, get, post, token, store, norm, avg, fmt, publicScore, juryScore, finalScore, qrSvg, FACES, face, syncClock, now, left };
+  // Foto caricate dalla regia: scaricate una volta per pagina; finché non arrivano si vede la sagoma
+  const photoCache = {};
+  function loadPhoto(k) {
+    if (!photoCache[k]) photoCache[k] = get({ a: 'photo', key: k }).then(r => r.ok ? r.data : r.error === 'non_trovata' ? null : Promise.reject(r)).catch(e => { delete photoCache[k]; return e && e.ok === false && e.error === 'non_trovata' ? null : 'retry'; });
+    return photoCache[k];
+  }
+  function setFace(img, k, side) {
+    k = String(k || '').toLowerCase();
+    if (!k || FACES[k]) { img.dataset.pk = ''; img.src = face(k, side); return; }
+    if (img.dataset.pk === k && img.src.startsWith('data:')) return;
+    img.dataset.pk = k; img.src = face('', side);
+    // errore di rete: riprova tra 5 secondi finché l'immagine mostra ancora questo DJ
+    loadPhoto(k).then(d => { if (img.dataset.pk !== k) return; if (d === 'retry') setTimeout(() => { if (img.dataset.pk === k) { img.dataset.pk = ''; setFace(img, k, side); } }, 5000); else if (d) img.src = d; });
+  }
+  return { API, get, post, token, store, norm, avg, fmt, publicScore, juryScore, finalScore, qrSvg, FACES, face, setFace, syncClock, now, left };
 })();

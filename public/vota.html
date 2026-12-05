@@ -66,7 +66,7 @@ function render(){
   const pk=el('div','pick');
   [[1,b.dj1],[2,b.dj2]].forEach(([c,name],i)=>{
     if(i)pk.append(el('div','or','VS'));
-    const bt=el('button');const im=el('img');im.src=CDJ.face(c===1?b.img1:b.img2,c);im.alt='';bt.append(im,el('span',null,name));bt.type='button';bt.dataset.c=c;bt.onclick=()=>{st.choice=c;updateForm()};pk.append(bt)});
+    const bt=el('button');const im=el('img');CDJ.setFace(im,c===1?b.img1:b.img2,c);im.alt='';bt.append(im,el('span',null,name));bt.type='button';bt.dataset.c=c;bt.onclick=()=>{st.choice=c;updateForm()};pk.append(bt)});
   view.append(pk);
   const send=el('button','go','Invia il voto');send.id='send';send.type='button';send.onclick=submit;view.append(send);
   const h=el('p','hint');h.id='hint';view.append(h);
