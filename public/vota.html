@@ -5,24 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vota · New Contest DJ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Permanent+Marker&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
+<style>body{font-family:Montserrat,system-ui,sans-serif}.big,h1,h2,.dj,.mk{font-family:"Permanent Marker",sans-serif!important;font-weight:400}</style>
 <style>
 main{max-width:520px;margin:0 auto;padding:22px 16px 40px;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#2b3a00 0%,transparent 60%)}
-.brand{font-size:40px;color:var(--lime);text-align:center}
+.hero{display:block;width:78%;max-width:340px;margin:0 auto 4px;mix-blend-mode:screen;-webkit-mask:radial-gradient(closest-side,#000 72%,transparent);mask:radial-gradient(closest-side,#000 72%,transparent)}
 .bname{text-align:center;font-weight:700;letter-spacing:.04em;margin:4px 0 22px}
 .q{font-weight:700;font-size:18px;margin:8px 0 14px;text-align:center}
 .pick{display:grid;gap:12px}
-.pick button{min-height:110px;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:40px;border-radius:18px;line-height:1.05;padding:10px}
-.or{text-align:center;font-family:Anton,Impact,sans-serif;color:var(--lime);font-size:26px}
+.pick button{min-height:110px;font-family:'Permanent Marker',sans-serif;font-weight:400;font-size:34px;border-radius:18px;line-height:1.05;padding:10px 14px;display:flex;align-items:center;gap:14px;text-align:left}.pick button img{width:84px;height:84px;object-fit:cover;flex:none;clip-path:polygon(14% 0,86% 0,100% 14%,100% 86%,86% 100%,14% 100%,0 86%,0 14%)}.pick button.on{box-shadow:0 0 24px rgba(200,255,0,.6)}
+.or{text-align:center;font-family:'Permanent Marker',sans-serif;color:var(--lime);font-size:28px}
 #send{width:100%;margin-top:24px;min-height:60px;font-size:20px}
+.timer{text-align:center;font:900 15px/1 Barlow,system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:-8px 0 14px}.timer b{display:block;font-size:44px;color:var(--lime);margin-top:4px;font-family:Montserrat,sans-serif;font-weight:900;letter-spacing:0;text-transform:none}.timer.hot b{color:var(--red)}
 .msg{text-align:center;padding:40px 10px}.msg .big{font-size:44px;color:var(--lime);margin-bottom:10px}
 .hint{text-align:center;font-size:14px;color:var(--mut);margin-top:10px}
 </style>
 </head>
 <body>
 <main>
-  <div class="brand big">New Contest DJ</div>
+  <img class="hero" src="/img/title.jpg" alt="New Contest DJ">
   <div class="bname" id="bname"></div>
   <div id="view"><p class="msg mut">Caricamento…</p></div>
 </main>
@@ -41,15 +43,17 @@ function render(){
   document.getElementById('bname').textContent=b?b.name:'';
   if(!CDJ.API)return msg('Quasi pronti','Il sistema di voto non è ancora configurato.');
   if(!b||b.status==='attesa')return msg('Attendi','La votazione non è ancora aperta. Questa pagina si aggiorna da sola.');
+  if(b.status==='proclamata')return msg('Ha vinto '+(b.winner===2?b.dj2:b.dj1),'Grazie per aver votato! Tieni aperta questa pagina per la prossima sfida.');
   if(CDJ.store('voted_'+b.id))return msg('Grazie!','Il tuo voto per questa sfida è registrato.');
   if(b.status!=='aperta')return msg('Votazione chiusa','Tieni aperta questa pagina per la prossima sfida.');
   if(view.dataset.form===b.id){updateForm();return}
   view.innerHTML='';view.dataset.form=b.id;st.choice=0;
+  const tm=el('div','timer');tm.id='timer';view.append(tm);
   view.append(el('div','q','Chi ti è piaciuto di più?'));
   const pk=el('div','pick');
   [[1,b.dj1],[2,b.dj2]].forEach(([c,name],i)=>{
     if(i)pk.append(el('div','or','VS'));
-    const bt=el('button',null,name);bt.type='button';bt.dataset.c=c;bt.onclick=()=>{st.choice=c;updateForm()};pk.append(bt)});
+    const bt=el('button');const im=el('img');im.src=CDJ.face(c===1?b.img1:b.img2,c);im.alt='';bt.append(im,el('span',null,name));bt.type='button';bt.dataset.c=c;bt.onclick=()=>{st.choice=c;updateForm()};pk.append(bt)});
   view.append(pk);
   const send=el('button','go','Invia il voto');send.id='send';send.type='button';send.onclick=submit;view.append(send);
   const h=el('p','hint');h.id='hint';view.append(h);
@@ -71,12 +75,19 @@ async function submit(){
   st.sending=false;updateForm();
 }
 async function load(){
-  try{const r=await CDJ.get({a:'state'});if(r.ok){
+  try{const r=await CDJ.get({a:'state'});if(r.ok){CDJ.syncClock(r.now);
     const changed=!st.battle||!r.battle||st.battle.id!==r.battle?.id||st.battle.status!==r.battle?.status;
     st.battle=r.battle;if(changed&&!st.sending){delete view.dataset.form;render()}}}
   catch(e){if(!st.battle)msg('Nessuna connessione','Controlla la rete: la pagina riprova da sola.')}
 }
-render();load();setInterval(load,5000);
+function tick(){
+  const b=st.battle,t=document.getElementById('timer');if(!b||!t)return;
+  const l=CDJ.left(b);
+  if(l==null){t.textContent='';return}
+  if(l<=0&&b.status==='aperta'&&!st.sending){st.battle={...b,status:'chiusa'};delete view.dataset.form;render();return}
+  t.textContent='Tempo per votare';const s=el('b',null,Math.ceil(l/1000)+'s');t.append(s);t.classList.toggle('hot',l<=10000);
+}
+render();load();setInterval(load,5000);setInterval(tick,250);
 }
 </script>
 </body>

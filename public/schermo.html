@@ -5,59 +5,270 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schermo · New Contest DJ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Permanent+Marker&display=swap" rel="stylesheet">
 <style>
-body{cursor:default}
-main{min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;padding:clamp(16px,3vw,40px);background:radial-gradient(ellipse at 50% 0%,#2b3a00 0%,#07090a 60%)}
-.head{text-align:center}.head .big{font-size:clamp(28px,4vw,60px);color:var(--lime)}
-.bname{font-size:clamp(18px,2vw,30px);font-weight:700;letter-spacing:.05em}
-.stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,56px)}
-.dj{font-family:Anton,Impact,sans-serif;font-size:clamp(40px,7.5vw,140px);line-height:1;text-align:center;text-wrap:balance;text-shadow:0 0 36px rgba(200,255,0,.35)}
-.qr{background:#fff;border-radius:20px;padding:clamp(10px,1.4vw,20px);width:clamp(220px,27vw,420px);text-align:center;color:#07090a;font-weight:700;font-size:clamp(16px,1.6vw,24px)}
-.qr svg{display:block;width:100%;height:auto;margin-bottom:6px}
-.vs{font-family:Anton,Impact,sans-serif;color:var(--lime);font-size:clamp(56px,7vw,120px);text-align:center}
-.foot{display:flex;justify-content:center;align-items:baseline;gap:20px;flex-wrap:wrap}
-.foot .big{font-size:clamp(60px,9vw,150px);color:var(--lime)}
-.state{font-size:clamp(20px,2.6vw,38px);font-weight:700}
-#fs{position:fixed;right:12px;top:12px;opacity:.2}#fs:hover{opacity:1}
-@media(max-width:700px){.stage{grid-template-columns:1fr}}
+/* Ledwall: la locandina del contest diventa scenografia. Nero, verde lime, pennellate.
+   Lo stage ha la risoluzione impostata in regia e viene scalato per riempire l'uscita.
+   Con formati larghi (es. 48:9 = 3 TV) usa 3 colonne allineate alle cornici delle TV. */
+:root{--lime:#c8ff00;--lime2:#9be000;--ink:#fff;--bg:#030503}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--ink);font-family:Montserrat,Arial,sans-serif;cursor:none}
+body.mouse{cursor:default}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;container:stage/size;background:var(--bg)}
+.mk{font-family:'Permanent Marker',Montserrat,cursive;font-weight:400}
+#fs{position:fixed;right:12px;top:12px;z-index:50;padding:10px 16px;border-radius:10px;border:0;background:#1a2023;color:#fff;font:700 14px Montserrat;opacity:0;transition:opacity .3s}
+body.mouse #fs{opacity:.85}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<main>
-  <div class="head"><div class="big">New Contest DJ</div><div class="bname" id="bname"></div></div>
-  <div class="stage">
-    <div class="dj" id="a">In attesa</div>
-    <div><div class="qr" id="qr" hidden></div><div class="vs" id="vs">VS</div></div>
-    <div class="dj" id="b">della sfida</div>
-  </div>
-  <div class="foot"><span class="state" id="state"></span><span class="big" id="count"></span><span class="state" id="countL"></span></div>
-</main>
 <button id="fs" type="button">Schermo intero</button>
+<div id="stage">
+
+<style>
+/* scenografia: fasci di luce, fumo, console in basso */
+.bg{position:absolute;inset:0;pointer-events:none}
+.beams{background:
+  radial-gradient(60cqh 60cqh at 8% -10%,rgba(200,255,0,.45),transparent 70%),
+  radial-gradient(60cqh 60cqh at 92% -10%,rgba(200,255,0,.45),transparent 70%),
+  radial-gradient(80cqh 50cqh at 50% 115%,rgba(130,220,0,.35),transparent 70%);}
+.rays{opacity:.5;mix-blend-mode:screen;background:repeating-conic-gradient(from 160deg at 50% -20%,transparent 0deg 7deg,rgba(200,255,0,.10) 8deg 9deg,transparent 10deg 18deg);animation:sway 9s ease-in-out infinite alternate}
+@keyframes sway{to{transform:translateX(3%) skewX(-4deg)}}
+.console{top:auto;height:24cqh;background:url(/img/console.jpg) center bottom/auto 100% repeat-x;opacity:.55;-webkit-mask:linear-gradient(transparent,#000 55%);mask:linear-gradient(transparent,#000 55%)}
+.grain{opacity:.18;background-image:radial-gradient(rgba(255,255,255,.5) 1px,transparent 1.5px);background-size:4px 4px;mix-blend-mode:overlay}
+</style>
+<div class="bg beams"></div><div class="bg rays"></div><div class="bg console"></div><div class="bg grain"></div>
+
+<style>
+.grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+@container stage (max-aspect-ratio:7/5){.grid{grid-template-columns:1fr;grid-template-rows:1fr 1.3fr 1fr}}
+.col{position:relative;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+/* colonna DJ */
+.dji{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqh;padding:4cqh 3cqw 22cqh;width:100%;height:100%}
+.frame{position:relative;height:min(58cqh,70cqw);aspect-ratio:1;filter:drop-shadow(0 0 2.2cqh rgba(200,255,0,.75))}
+.frame::before,.frame img{position:absolute;inset:0;clip-path:polygon(14% 0,86% 0,100% 14%,100% 86%,86% 100%,14% 100%,0 86%,0 14%)}
+.frame::before{content:"";background:var(--lime)}
+.frame img{inset:1.1cqh;width:calc(100% - 2.2cqh);height:calc(100% - 2.2cqh);object-fit:cover}
+.who{text-align:center;line-height:.95}
+.who small{display:block;font:900 min(5cqh,6cqw)/1 Montserrat;letter-spacing:.12em;color:var(--lime)}
+.who b{display:block;font-size:min(13cqh,15cqw);text-shadow:0 .6cqh 0 #000,0 0 3cqh rgba(200,255,0,.5);white-space:nowrap}
+.dj.lose{filter:grayscale(1) brightness(.35)}
+/* colonne larghe (una TV per DJ): volto grande e nome affiancato, rivolto verso il centro */
+@container (min-aspect-ratio:13/10){
+  .dji{flex-direction:row;gap:3cqw;padding:5cqh 4cqw 14cqh}
+  #c2 .dji{flex-direction:row-reverse}
+  .dji .frame{height:min(74cqh,46cqw)}
+  .dji .who{text-align:left}#c2 .who{text-align:right}
+  .dji .who b{font-size:min(17cqh,9cqw);white-space:normal;max-width:44cqw}
+  .dji .who small{font-size:min(6.5cqh,4cqw)}
+}
+</style>
+<section class="grid" id="grid">
+  <div class="col dj" id="c1"><div class="dji"><div class="frame"><img id="f1" alt=""></div><div class="who mk"><small>DJ</small><b id="n1">—</b></div></div></div>
+
+<style>
+/* colonna centrale */
+.mid{padding:3cqh 2cqw 4cqh;gap:2.5cqh;justify-content:flex-start}
+.logo{height:13cqh;mix-blend-mode:screen}
+.banner{font-size:min(6.5cqh,6cqw);color:#000;background:var(--lime);padding:.6cqh 3cqh;transform:skew(-8deg);white-space:nowrap;box-shadow:0 0 3cqh rgba(200,255,0,.6)}
+.banner span{display:inline-block;transform:skew(8deg)}
+.panel{position:relative;flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
+.view{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4cqw;opacity:0;visibility:hidden}
+.view.on{opacity:1;visibility:visible}
+.title{height:min(56cqh,48cqw);mix-blend-mode:screen;-webkit-mask:radial-gradient(closest-side,#000 70%,transparent);mask:radial-gradient(closest-side,#000 70%,transparent)}
+.vs{font-size:min(30cqh,22cqw);color:var(--lime);text-shadow:0 0 4cqh rgba(200,255,0,.8)}
+/* voto aperto: QR + timer + conteggio */
+.qr{background:#fff;padding:2cqh;border-radius:2cqh;box-shadow:0 0 0 .8cqh var(--lime),0 0 6cqh rgba(200,255,0,.7);text-align:center;color:#000}
+.qr svg{display:block;height:min(52cqh,46cqw);width:auto}
+.qr p{font:900 min(3.6cqh,3cqw)/1.2 Montserrat;margin-top:1cqh;letter-spacing:.02em}
+.side{display:flex;flex-direction:column;align-items:center;gap:.5cqh;min-width:0}
+.side .big{font:900 min(16cqh,11cqw)/1 Montserrat;color:var(--lime);text-shadow:0 0 3cqh rgba(200,255,0,.6)}
+.side .lab{font:800 min(3.8cqh,3cqw)/1.1 Montserrat;letter-spacing:.1em;text-transform:uppercase;text-align:center}
+.ring{position:relative;width:min(24cqh,17cqw);aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring .tr{stroke:rgba(255,255,255,.15)}.ring .pr{stroke:var(--lime);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.ring .t{position:absolute;inset:0;display:grid;place-items:center;font:900 min(9cqh,6.5cqw)/1 Montserrat}
+.ring.hot .pr{stroke:#ff3b4f}.ring.hot .t{color:#ff3b4f}
+.msg{text-align:center}
+.msg .mk{font-size:min(14cqh,11cqw);color:var(--lime);line-height:1;text-shadow:0 0 3cqh rgba(200,255,0,.6)}
+.msg p{font:800 min(5cqh,4cqw)/1.3 Montserrat;margin-top:2cqh;letter-spacing:.05em;text-transform:uppercase}
+/* colonna centrale larga (TV centrale): QR più grande */
+@container (min-aspect-ratio:7/5){.logo{height:10cqh}.qr svg{height:min(62cqh,40cqw)}.ring{width:min(30cqh,16cqw)}.side .big{font-size:min(20cqh,10cqw)}}
+/* formati stretti: QR sopra, timer e conteggio sotto */
+@container (max-aspect-ratio:6/5){.vopen{flex-wrap:wrap;align-content:center;gap:2cqh 8cqw}.vopen .qr{order:-1;flex-basis:100%;max-width:max-content}.qr svg{height:min(44cqh,70cqw)}.ring{width:min(15cqh,22cqw)}.side .big{font-size:min(11cqh,14cqw)}}
+</style>
+  <div class="col mid" id="mid">
+    <img class="logo" src="/img/logo.jpg" alt="Life Club · 85 Club">
+    <div class="banner mk"><span id="bname">New Contest DJ</span></div>
+    <div class="panel">
+      <div class="view on" id="vIdle"><img class="title" src="/img/title.jpg" alt="New Contest DJ"></div>
+      <div class="view" id="vVs"><div class="vs mk">VS</div></div>
+      <div class="view vopen" id="vOpen">
+        <div class="side"><div class="ring" id="ring"><svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="44"/><circle class="pr" id="arc" cx="50" cy="50" r="44"/></svg><div class="t" id="secs">60</div></div><div class="lab" id="tlab">secondi</div></div>
+        <div class="qr" id="qr"></div>
+        <div class="side"><div class="big" id="count">0</div><div class="lab" id="clab">voti</div></div>
+      </div>
+      <div class="view" id="vClosed"><div class="msg"><div class="mk">Votazione chiusa</div><p id="closedTxt">In attesa del verdetto</p></div></div>
+    </div>
+  </div>
+
+  <div class="col dj" id="c2"><div class="dji"><div class="frame"><img id="f2" alt=""></div><div class="who mk"><small>DJ</small><b id="n2">—</b></div></div></div>
+</section>
+
+<style>
+/* proclamazione */
+#win{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:radial-gradient(70cqh 70cqh at 50% 50%,rgba(200,255,0,.22),transparent 70%),radial-gradient(50cqh 50cqh at 15% 50%,rgba(200,255,0,.15),transparent 70%),#020302;opacity:0;visibility:hidden;z-index:5}
+@container stage (max-aspect-ratio:7/5){#win{grid-template-columns:1fr;grid-template-rows:1.2fr 1fr .8fr}}
+#win .col{padding:4cqh 3cqw}
+.wf{height:min(70cqh,80cqw)}
+.crown{width:min(22cqh,30cqw);filter:drop-shadow(0 0 2cqh rgba(200,255,0,.9))}
+.wlab{font:900 min(6cqh,7cqw)/1 Montserrat;letter-spacing:.3em;color:var(--lime);margin-top:1cqh}
+.wname{font-size:min(20cqh,16cqw);line-height:1;text-align:center;text-shadow:0 0 4cqh rgba(200,255,0,.8),0 .8cqh 0 #000;margin-top:1cqh}
+.score{width:min(90cqw,120cqh);border-collapse:collapse;font:800 min(5cqh,4.5cqw)/1.2 Montserrat}
+.score th,.score td{padding:1.4cqh 1.5cqw;text-align:right;border-bottom:.3cqh solid rgba(255,255,255,.15)}
+.score th{color:var(--lime);font-size:.7em;letter-spacing:.12em;text-transform:uppercase}
+.score td:first-child,.score th:first-child{text-align:left}
+.score tr.w td{color:var(--lime)}
+.score .fin{font-size:1.25em}
+#drum{position:absolute;inset:0;display:grid;place-items:center;z-index:6;opacity:0;visibility:hidden;font-size:min(16cqh,9cqw);color:var(--lime);text-shadow:0 0 5cqh rgba(200,255,0,.9);background:rgba(0,0,0,.85)}
+#confetti{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}
+#confetti i{position:absolute;top:-5cqh;width:1.1cqh;height:2.2cqh;border-radius:.2cqh}
+</style>
+<div id="drum" class="mk">E il vincitore è…</div>
+<section id="win">
+  <div class="col"><div class="frame wf"><img id="wf" alt=""></div></div>
+  <div class="col">
+    <svg class="crown" id="crown" viewBox="0 0 120 80" aria-hidden="true"><path d="M8 70 L14 22 L38 46 L60 8 L82 46 L106 22 L112 70 Z" fill="none" stroke="#c8ff00" stroke-width="7" stroke-linejoin="round"/><path d="M14 64 Q60 54 106 64" stroke="#c8ff00" stroke-width="5" fill="none"/><circle cx="14" cy="18" r="5" fill="#c8ff00"/><circle cx="60" cy="5" r="5" fill="#c8ff00"/><circle cx="106" cy="18" r="5" fill="#c8ff00"/></svg>
+    <div class="wlab">Vincitore</div>
+    <div class="wname mk" id="wname"></div>
+  </div>
+  <div class="col"><table class="score"><thead><tr><th>DJ</th><th>Giuria</th><th>Pubblico</th><th>Finale</th></tr></thead><tbody id="sbody"></tbody></table></div>
+</section>
+<div id="confetti"></div>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="/config.js"></script>
 <script src="/common.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-const voteUrl=location.origin+'/vota';
-let qrDone=false;
-$('fs').onclick=()=>{document.documentElement.requestFullscreen?.().catch(()=>{})};
-function show(r){
-  const b=r.battle;
-  $('bname').textContent=b?b.name:'';
-  $('a').textContent=b?b.dj1:'In attesa';$('b').textContent=b?b.dj2:'della sfida';
-  const open=b&&b.status==='aperta';
-  if(open&&!qrDone){$('qr').innerHTML=CDJ.qrSvg(voteUrl);const t=document.createElement('div');t.textContent='Inquadra e vota';$('qr').append(t);qrDone=true}
-  $('qr').hidden=!open;$('vs').hidden=open;
-  $('state').textContent=!b?'':open?'Votazione aperta':b.status==='chiusa'?'Votazione chiusa':'Votazione in arrivo';
-  const shown=b&&b.status!=='attesa';
-  $('count').textContent=shown?String(r.count):'';$('countL').textContent=shown?(r.count===1?'voto':'voti'):'';
+const G=window.gsap||null;
+const stage=$('stage');
+const VOTE_URL=location.origin+'/vota';
+const qs=new URLSearchParams(location.search);
+let scr={w:+qs.get('w')||0,h:+qs.get('h')||0},fromUrl=!!(scr.w&&scr.h);
+let cur={id:null,mode:null,count:-1,total:0,winShown:null},first=true;
+
+// --- dimensione dello stage: risoluzione impostata in regia, scalata per riempire la finestra
+function fit(){
+  const W=scr.w||innerWidth,H=scr.h||innerHeight,s=Math.min(innerWidth/W,innerHeight/H);
+  stage.style.width=W+'px';stage.style.height=H+'px';
+  stage.style.transform='translate('+((innerWidth-W*s)/2)+'px,'+((innerHeight-H*s)/2)+'px) scale('+s+')';
 }
-async function load(){try{const r=await CDJ.get({a:'state'});if(r.ok)show(r)}catch(e){}}
-if(!CDJ.API)$('state').textContent='Sistema di voto non configurato';
-else{load();setInterval(load,3000)}
+addEventListener('resize',fit);fit();
+
+// --- mouse e schermo intero
+let mt;addEventListener('mousemove',()=>{document.body.classList.add('mouse');clearTimeout(mt);mt=setTimeout(()=>document.body.classList.remove('mouse'),2500)});
+$('fs').onclick=()=>{document.documentElement.requestFullscreen?.().catch(()=>{})};
+
+$('qr').innerHTML=CDJ.qrSvg(VOTE_URL);
+{const p=document.createElement('p');p.textContent=VOTE_URL.replace(/^https?:\/\//,'');$('qr').append(p)}
+
+function show(id){
+  for(const v of ['vIdle','vVs','vOpen','vClosed']){const el=$(v),on=v===id;if(on===el.classList.contains('on'))continue;
+    if(G){if(on){el.classList.add('on');G.fromTo(el,{autoAlpha:0,scale:.85},{autoAlpha:1,scale:1,duration:.6,ease:'back.out(1.7)'})}else{G.to(el,{autoAlpha:0,duration:.3,onComplete:()=>el.classList.remove('on')})}}
+    else el.classList.toggle('on',on)}
+}
+
+function intro(b){
+  $('n1').textContent=b.dj1;$('n2').textContent=b.dj2;$('bname').textContent=b.name;
+  $('f1').src=CDJ.face(b.img1,1);$('f2').src=CDJ.face(b.img2,2);
+  $('c1').classList.remove('lose');$('c2').classList.remove('lose');
+  if(!G)return;
+  G.fromTo('#c1',{x:'-60%',autoAlpha:0},{x:0,autoAlpha:1,duration:1,ease:'power4.out'});
+  G.fromTo('#c2',{x:'60%',autoAlpha:0},{x:0,autoAlpha:1,duration:1,ease:'power4.out'});
+  G.fromTo('.banner',{scaleX:0},{scaleX:1,duration:.7,delay:.3,ease:'expo.out'});
+}
+
+// --- timer
+const ARC=2*Math.PI*44;$('arc').style.strokeDasharray=ARC;
+function tick(){
+  const b=cur.b;if(!b||cur.mode!=='open')return;
+  const l=CDJ.left(b);
+  if(l==null){$('ring').style.display='none';$('tlab').textContent='Votazione aperta';return}
+  $('ring').style.display='';
+  const s=Math.ceil(l/1000),tot=Math.max(1,cur.total);
+  $('secs').textContent=String(s);$('tlab').textContent=s===1?'secondo':'secondi';
+  $('arc').style.strokeDashoffset=ARC*(1-Math.min(1,l/tot));
+  $('ring').classList.toggle('hot',s<=10);
+  if(l<=0)render(cur.state);
+}
+setInterval(tick,250);
+
+function setCount(n){
+  $('count').textContent=String(n);$('clab').textContent=n===1?'voto':'voti';
+  if(G&&cur.count>=0&&n>cur.count)G.fromTo('#count',{scale:1.5,color:'#fff'},{scale:1,color:'#c8ff00',duration:.6,ease:'elastic.out(1,.4)'});
+  cur.count=n;
+}
+
+// --- proclamazione
+function confetti(){
+  const box=$('confetti');if(!G)return;
+  for(let i=0;i<140;i++){const c=document.createElement('i');c.style.left=(Math.random()*100)+'%';c.style.background=['#c8ff00','#ffffff','#9be000','#eaff7a'][i%4];box.append(c);
+    G.to(c,{y:stage.offsetHeight*1.15,x:(Math.random()-.5)*300,rotation:Math.random()*720,duration:2.5+Math.random()*3,delay:Math.random()*1.8,ease:'power1.in',onComplete:()=>c.remove()})}
+}
+function fillWin(b){
+  const w=b.winner,r=b.result||{};
+  $('wname').textContent=w===1?b.dj1:b.dj2;$('wf').src=CDJ.face(w===1?b.img1:b.img2,w);
+  const tb=$('sbody');tb.innerHTML='';
+  const pct=v=>v==null?'–':Math.round(v)+'%';
+  [[1,b.dj1,r.j1,r.p1,r.f1],[2,b.dj2,r.j2,r.p2,r.f2]].forEach(([s,n,j,p,f])=>{const tr=document.createElement('tr');if(s===w)tr.className='w';
+    for(const [v,cl] of [[n,'mk'],[CDJ.fmt(j),''],[pct(p),''],[CDJ.fmt(f),'fin']]){const td=document.createElement('td');td.textContent=v;if(cl)td.className=cl;tr.append(td)}tb.append(tr)});
+}
+function reveal(b,instant){
+  fillWin(b);
+  $('c1').classList.toggle('lose',b.winner!==1);$('c2').classList.toggle('lose',b.winner!==2);
+  if(!G||instant){$('win').style.opacity=1;$('win').style.visibility='visible';return}
+  const tl=G.timeline();
+  tl.set('#win',{autoAlpha:0}).to('#drum',{autoAlpha:1,duration:.4})
+    .fromTo('#drum',{scale:.9},{scale:1.05,duration:2.6,ease:'none'},'<')
+    .to('.rays',{opacity:1,duration:.15,repeat:9,yoyo:true},'<')
+    .to('#drum',{autoAlpha:0,duration:.3})
+    .to('#win',{autoAlpha:1,duration:.4},'<')
+    .fromTo('#win .wf',{scale:.4,autoAlpha:0},{scale:1,autoAlpha:1,duration:.9,ease:'back.out(1.6)'},'<')
+    .fromTo('#crown',{y:-stage.offsetHeight*.8,rotation:-25},{y:0,rotation:0,duration:.9,ease:'bounce.out'},'<.2')
+    .fromTo('#wname',{scale:3,autoAlpha:0},{scale:1,autoAlpha:1,duration:.7,ease:'expo.out'},'<.3')
+    .add(confetti,'<')
+    .fromTo('#sbody tr',{x:80,autoAlpha:0},{x:0,autoAlpha:1,stagger:.25,duration:.6,ease:'power3.out'},'<.3')
+    .to('#crown',{y:-stage.offsetHeight*.015,duration:1.2,yoyo:true,repeat:-1,ease:'sine.inOut'});
+}
+function hideWin(){if(G)G.to('#win',{autoAlpha:0,duration:.4});else{$('win').style.opacity=0;$('win').style.visibility='hidden'}cur.winShown=null}
+
+function render(s){
+  if(!s)return;cur.state=s;
+  if(!fromUrl&&s.screen&&(s.screen.w!==scr.w||s.screen.h!==scr.h)){scr={w:s.screen.w||0,h:s.screen.h||0};fit()}
+  const b=s.battle;cur.b=b;
+  if(!b){show('vIdle');return}
+  if(b.id!==cur.id){cur.id=b.id;cur.count=-1;if(cur.winShown)hideWin();intro(b)}
+  else if(b.dj1!==$('n1').textContent||b.dj2!==$('n2').textContent||b.name!==$('bname').textContent){$('n1').textContent=b.dj1;$('n2').textContent=b.dj2;$('bname').textContent=b.name;$('f1').src=CDJ.face(b.img1,1);$('f2').src=CDJ.face(b.img2,2)}
+  let mode=b.status;
+  if(mode==='aperta'&&CDJ.left(b)===0)mode='chiusa';
+  if(mode==='aperta'){if(cur.mode!=='open'){cur.total=b.closesAt?Math.max(1000,CDJ.left(b)):0}mode='open'}
+  if(b.closesAt&&mode==='open')cur.total=Math.max(cur.total,CDJ.left(b));
+  setCount(s.count||0);
+  if(mode==='open')show('vOpen');
+  else if(mode==='chiusa'){$('closedTxt').textContent=(s.count||0)+' voti · in attesa del verdetto';show('vClosed')}
+  else if(mode==='proclamata'){show('vVs');if(cur.winShown!==b.id){cur.winShown=b.id;reveal(b,first)}}
+  else show('vIdle');
+  if(mode!=='proclamata'&&cur.winShown)hideWin();
+  cur.mode=mode;first=false;tick();
+}
+
+async function load(){try{const r=await CDJ.get({a:'state'});if(r.ok){CDJ.syncClock(r.now);render(r)}}catch(e){}}
+if(CDJ.API){load();setInterval(load,2500)}
 }
 </script>
 </body>

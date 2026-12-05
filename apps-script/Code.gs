@@ -5,6 +5,9 @@
  * Schede usate: Config, Sfide, Voti, Giuria.
  */
 const SS = SpreadsheetApp.getActive();
+const CACHE = CacheService.getScriptCache();
+// Colonne della scheda Sfide (1 = A)
+const COL = { id: 1, nome: 2, dj1: 3, dj2: 4, stato: 5, ordine: 6, chiude: 7, vincitore: 8, esito: 9, foto1: 10, foto2: 11 };
 
 function sh(name) { return SS.getSheetByName(name); }
 
@@ -36,11 +39,23 @@ function out(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
+function num(x, d) { const n = Number(x); return isNaN(n) ? d : n; }
+
+function parseJson(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+
 function battles() {
-  return table('Sfide').map(b => ({
-    id: String(b.id), name: String(b.nome), dj1: String(b.dj1), dj2: String(b.dj2),
-    status: String(b.stato || 'attesa'), order: Number(b.ordine) || 0
-  })).sort((a, b) => a.order - b.order);
+  const now = Date.now();
+  return table('Sfide').map(b => {
+    const closesAt = num(b.chiude_alle, 0) || 0;
+    let status = String(b.stato || 'attesa');
+    if (status === 'aperta' && closesAt && now > closesAt) status = 'chiusa';
+    return {
+      id: String(b.id), name: String(b.nome), dj1: String(b.dj1), dj2: String(b.dj2),
+      status: status, order: num(b.ordine, 0), closesAt: closesAt,
+      winner: num(b.vincitore, 0) || 0, result: parseJson(String(b.esito || '')),
+      img1: String(b.foto_dj1 || ''), img2: String(b.foto_dj2 || '')
+    };
+  }).sort((a, b) => a.order - b.order);
 }
 
 function battleRow(id) {
@@ -49,19 +64,18 @@ function battleRow(id) {
   return -1;
 }
 
-function setStatus(id, status) {
+function setCell(id, col, value) {
   const r = battleRow(id);
-  if (r > 0) sh('Sfide').getRange(r, 5).setValue(status);
+  if (r > 0) sh('Sfide').getRange(r, col).setValue(value);
 }
 
 function countVotes(id) {
   return sh('Voti').getDataRange().getValues().slice(1).filter(r => String(r[1]) === id).length;
 }
 
-function weight(c) {
-  const w = Number(c.peso_giuria);
-  return isNaN(w) ? 70 : Math.min(100, Math.max(0, w));
-}
+function weight(c) { return Math.min(100, Math.max(0, num(c.peso_giuria, 70))); }
+
+function screenCfg(c) { return { w: num(c.schermo_w, 0), h: num(c.schermo_h, 0) }; }
 
 function juryPinOk(pin, c) {
   return String(pin) === String(c.pin_giuria) || String(pin) === String(c.pin);
@@ -79,7 +93,9 @@ function saveJury(id, juror, a, bb) {
   a = (a || []).map(Number); bb = (bb || []).map(Number); juror = String(juror || '').trim().slice(0, 60);
   const okv = x => x.length === 4 && x.every(v => v >= 1 && v <= 10);
   if (!juror || !okv(a) || !okv(bb)) return { ok: false, error: 'dati' };
-  if (!battles().some(b => b.id === id)) return { ok: false, error: 'sfida' };
+  const b = battles().find(x => x.id === id);
+  if (!b) return { ok: false, error: 'sfida' };
+  if (b.status === 'proclamata') return { ok: false, error: 'proclamata' };
   const row = [new Date(), id, juror].concat(a, bb);
   const s = sh('Giuria'), v = s.getDataRange().getValues();
   for (let i = 1; i < v.length; i++) {
@@ -90,27 +106,37 @@ function saveJury(id, juror, a, bb) {
   s.appendRow(row); return { ok: true };
 }
 
+function publicState() {
+  const c = cfg(), b = battles().find(x => x.id === String(c.sfida_corrente)) || null;
+  return { ok: true, battle: b, count: b ? countVotes(b.id) : 0, screen: screenCfg(c) };
+}
+
 function doGet(e) {
   const p = e.parameter || {};
   try {
     if (!p.a || p.a === 'state') {
-      const c = cfg(), b = battles().find(x => x.id === String(c.sfida_corrente)) || null;
-      return out({ ok: true, battle: b, count: b ? countVotes(b.id) : 0 });
+      let s = CACHE.get('state');
+      if (!s) { s = JSON.stringify(publicState()); CACHE.put('state', s, 2); }
+      const o = JSON.parse(s); o.now = Date.now();
+      return out(o);
     }
     if (p.a === 'jstate') {
       const c = cfg();
       if (!juryPinOk(p.pin, c)) return out({ ok: false, error: 'pin' });
-      const b = battles().find(x => x.id === String(c.sfida_corrente)) || null;
       const name = String(p.juror || '').toLowerCase();
-      const mine = b && name ? juryRows().find(j => j.b === b.id && j.juror.toLowerCase() === name) || null : null;
-      return out({ ok: true, battle: b, mine: mine });
+      const mine = {};
+      if (name) juryRows().forEach(j => { if (j.juror.toLowerCase() === name) mine[j.b] = { a: j.a, bb: j.bb }; });
+      return out({ ok: true, current: String(c.sfida_corrente || ''), battles: battles(), mine: mine });
     }
     if (p.a === 'admin') {
       const c = cfg();
       if (String(p.pin) !== String(c.pin)) return out({ ok: false, error: 'pin' });
       return out({
-        ok: true,
-        config: { juryWeight: weight(c), juryPin: String(c.pin_giuria || ''), current: String(c.sfida_corrente || '') },
+        ok: true, now: Date.now(),
+        config: {
+          juryWeight: weight(c), juryPin: String(c.pin_giuria || ''), current: String(c.sfida_corrente || ''),
+          duration: num(c.durata_voto, 60), screen: screenCfg(c)
+        },
         battles: battles(),
         votes: table('Voti').map(r => ({ b: String(r.sfida), c: Number(r.scelta) || 0 })),
         jury: juryRows()
@@ -132,10 +158,12 @@ function doPost(e) {
     const c = cfg();
     if (d.a === 'jury') {
       if (!juryPinOk(d.pin, c)) return out({ ok: false, error: 'pin' });
-      return out(saveJury(String(c.sfida_corrente), d.juror, d.a1, d.b1));
+      return out(saveJury(String(d.id || c.sfida_corrente), d.juror, d.a1, d.b1));
     }
     if (String(d.pin) !== String(c.pin)) return out({ ok: false, error: 'pin' });
-    return out(admin(d));
+    const r = admin(d, c);
+    CACHE.remove('state');
+    return out(r);
   } catch (err) {
     return out({ ok: false, error: String(err) });
   } finally {
@@ -156,20 +184,49 @@ function vote(d) {
   return { ok: true };
 }
 
-function admin(d) {
+function admin(d, c) {
   const id = String(d.id || '');
+  const now = Date.now();
   switch (d.op) {
     case 'select':
       setCfg('sfida_corrente', id); return { ok: true };
-    case 'open':
-      battles().forEach(b => { if (b.status === 'aperta' && b.id !== id) setStatus(b.id, 'chiusa'); });
-      setStatus(id, 'aperta'); setCfg('sfida_corrente', id); return { ok: true };
+    case 'open': {
+      battles().forEach(b => { if (b.status === 'aperta' && b.id !== id) { setCell(b.id, COL.stato, 'chiusa'); setCell(b.id, COL.chiude, ''); } });
+      const dur = num(d.duration, num(c.durata_voto, 60));
+      setCell(id, COL.stato, 'aperta');
+      setCell(id, COL.chiude, dur > 0 ? now + dur * 1000 + 1500 : '');
+      setCfg('sfida_corrente', id);
+      return { ok: true };
+    }
+    case 'extend': {
+      const b = battles().find(x => x.id === id); if (!b) return { ok: false, error: 'sfida' };
+      const base = b.status === 'aperta' && b.closesAt ? b.closesAt : now;
+      setCell(id, COL.stato, 'aperta'); setCell(id, COL.chiude, base + num(d.seconds, 30) * 1000);
+      return { ok: true };
+    }
     case 'close':
-      setStatus(id, 'chiusa'); return { ok: true };
+      setCell(id, COL.stato, 'chiusa'); setCell(id, COL.chiude, ''); return { ok: true };
     case 'reset': {
       const s = sh('Voti'), v = s.getDataRange().getValues();
       for (let i = v.length - 1; i >= 1; i--) if (String(v[i][1]) === id) s.deleteRow(i + 1);
-      setStatus(id, 'attesa'); return { ok: true };
+      const r = battleRow(id);
+      if (r > 0) { sh('Sfide').getRange(r, COL.stato).setValue('attesa'); sh('Sfide').getRange(r, COL.chiude, 1, 3).setValues([['', '', '']]); }
+      return { ok: true };
+    }
+    case 'winner': {
+      const side = Number(d.side);
+      if (side !== 1 && side !== 2) return { ok: false, error: 'dati' };
+      const r = battleRow(id); if (r < 0) return { ok: false, error: 'sfida' };
+      sh('Sfide').getRange(r, COL.stato).setValue('proclamata');
+      sh('Sfide').getRange(r, COL.chiude, 1, 3).setValues([['', side, JSON.stringify(d.result || {}).slice(0, 2000)]]);
+      setCfg('sfida_corrente', id);
+      return { ok: true };
+    }
+    case 'unwinner': {
+      const r = battleRow(id); if (r < 0) return { ok: false, error: 'sfida' };
+      sh('Sfide').getRange(r, COL.stato).setValue('chiusa');
+      sh('Sfide').getRange(r, COL.vincitore, 1, 2).setValues([['', '']]);
+      return { ok: true };
     }
     case 'jury':
       return saveJury(id, d.juror, d.a1, d.b1);
@@ -179,20 +236,27 @@ function admin(d) {
       return { ok: true };
     }
     case 'battle': {
-      const name = String(d.name || '').slice(0, 80), dj1 = String(d.dj1 || '').slice(0, 60), dj2 = String(d.dj2 || '').slice(0, 60);
+      const t = (x, n) => String(x || '').slice(0, n);
+      const vals = [t(d.name, 80), t(d.dj1, 60), t(d.dj2, 60)];
+      const imgs = [t(d.img1, 20), t(d.img2, 20)];
       const r = id ? battleRow(id) : -1;
-      if (r > 0) { sh('Sfide').getRange(r, 2, 1, 3).setValues([[name, dj1, dj2]]); return { ok: true }; }
-      const nid = 'sfida' + Date.now();
-      sh('Sfide').appendRow([nid, name, dj1, dj2, 'attesa', battles().length + 1]);
+      if (r > 0) {
+        sh('Sfide').getRange(r, COL.nome, 1, 3).setValues([vals]);
+        sh('Sfide').getRange(r, COL.foto1, 1, 2).setValues([imgs]);
+        return { ok: true };
+      }
+      const nid = 'sfida' + now;
+      sh('Sfide').appendRow([nid].concat(vals, ['attesa', battles().length + 1, '', '', ''], imgs));
       return { ok: true, id: nid };
     }
     case 'delBattle': {
       const r = battleRow(id); if (r > 0) sh('Sfide').deleteRow(r); return { ok: true };
     }
     case 'config': {
-      const w = Number(d.juryWeight);
-      if (isNaN(w)) return { ok: false, error: 'dati' };
-      setCfg('peso_giuria', Math.min(100, Math.max(0, Math.round(w))));
+      if (d.juryWeight != null) setCfg('peso_giuria', Math.min(100, Math.max(0, Math.round(num(d.juryWeight, 70)))));
+      if (d.duration != null) setCfg('durata_voto', Math.min(600, Math.max(0, Math.round(num(d.duration, 60)))));
+      if (d.screenW != null) setCfg('schermo_w', Math.min(16000, Math.max(0, Math.round(num(d.screenW, 0)))));
+      if (d.screenH != null) setCfg('schermo_h', Math.min(8000, Math.max(0, Math.round(num(d.screenH, 0)))));
       return { ok: true };
     }
   }

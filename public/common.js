@@ -53,5 +53,13 @@ window.CDJ = (() => {
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
     return '<svg viewBox="0 0 ' + (n + 2 * m) + ' ' + (n + 2 * m) + '" shape-rendering="crispEdges" role="img" aria-label="QR per votare"><rect width="100%" height="100%" fill="#fff"/><path d="' + p + '" fill="#07090a"/></svg>';
   }
-  return { API, get, post, token, store, norm, avg, fmt, publicScore, juryScore, finalScore, qrSvg };
+  // Volti stilizzati presi dalla locandina
+  const FACES = { a: '/img/dj-a.jpg', b: '/img/dj-b.jpg', c: '/img/dj-c.jpg', d: '/img/dj-d.jpg' };
+  const face = (k, side) => FACES[String(k || '').toLowerCase()] || (side === 2 ? FACES.b : FACES.a);
+  // Orologio del server: offset = ora server - ora locale
+  let offset = 0;
+  const syncClock = serverNow => { if (serverNow) offset = serverNow - Date.now(); };
+  const now = () => Date.now() + offset;
+  const left = b => b && b.status === 'aperta' && b.closesAt ? Math.max(0, b.closesAt - now()) : null;
+  return { API, get, post, token, store, norm, avg, fmt, publicScore, juryScore, finalScore, qrSvg, FACES, face, syncClock, now, left };
 })();
