@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Regia · New Contest DJ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+main{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px) 60px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.top h1{font-size:clamp(30px,5vw,46px)}.top h1 span{color:var(--lime)}
+.live{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}
+.vs{font-family:Anton,Impact,sans-serif;font-size:clamp(28px,5vw,48px);line-height:1.1}.vs b{color:var(--lime);font-weight:400;margin:0 .3em}
+.count{text-align:right}.count .big{font-size:clamp(44px,8vw,80px);color:var(--lime)}
+.note{margin-top:10px;font-size:14px;color:var(--mut)}
+.jgrid,.res{width:100%;border-collapse:collapse}
+.jgrid th,.jgrid td,.res th,.res td{padding:9px 6px;border-bottom:1px solid var(--line)}
+.jgrid td input{width:84px;text-align:center}.jgrid th:not(:first-child),.jgrid td:not(:first-child){text-align:center}
+.res th,.res td{text-align:right;white-space:nowrap}.res th:nth-child(-n+2),.res td:nth-child(-n+2){text-align:left;white-space:normal}
+.res tr.win td{color:var(--lime);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{display:flex;gap:8px;align-items:center;background:#0b0e10;border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 14px;font-size:14px}
+.chip button{min-height:34px;padding:0 10px;font-size:13px}
+.brow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) auto auto;gap:8px;margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label.f{display:block;font-size:14px;color:var(--mut)}label.f input{margin-top:4px}
+#gate{max-width:380px;margin:18vh auto 0;text-align:center}#gate input{text-align:center;font-size:24px;letter-spacing:.3em;margin:16px 0}
+@media(max-width:640px){.live{grid-template-columns:1fr}.count{text-align:left}.brow{grid-template-columns:1fr 1fr}.brow input:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div id="gate" class="card" hidden>
+  <h2>Regia</h2><p class="mut">Inserisci il PIN</p>
+  <input id="pin" inputmode="numeric" autocomplete="off" aria-label="PIN">
+  <button id="enter" class="go" type="button" style="width:100%">Entra</button>
+  <p id="gateMsg" class="warn small"></p>
+</div>
+
+<main id="app" hidden>
+  <div class="top">
+    <h1>New Contest DJ <span>· Regia</span></h1>
+    <div class="row"><a href="/schermo" target="_blank" rel="noopener"><button type="button">Apri schermo</button></a><a href="/vota" target="_blank" rel="noopener"><button type="button">Pagina voto</button></a></div>
+  </div>
+
+  <section class="card">
+    <h2>Sfida in corso</h2>
+    <div class="row" style="margin-bottom:14px">
+      <select id="pick" style="max-width:380px" aria-label="Sfida sullo schermo"></select>
+      <button id="bOpen" class="go" type="button">Apri votazione</button>
+      <button id="bClose" class="stop" type="button">Chiudi votazione</button>
+      <button id="bReset" type="button">Azzera voti</button>
+    </div>
+    <div class="live">
+      <div><div class="vs" id="liveVs"></div><span class="pill" id="liveState"></span></div>
+      <div class="count"><div class="big" id="liveCount">0</div><div class="mut small">voti del pubblico</div></div>
+    </div>
+    <p class="note" id="note"></p>
+  </section>
+
+  <section class="card">
+    <h2>Voto giuria</h2>
+    <input id="juror" placeholder="Nome del giurato" style="max-width:320px" aria-label="Nome del giurato">
+    <div style="overflow-x:auto"><table class="jgrid"><thead><tr><th style="text-align:left">Criterio (1–10)</th><th id="jA">DJ 1</th><th id="jB">DJ 2</th></tr></thead><tbody id="jBody"></tbody></table></div>
+    <div class="row" style="margin-top:14px"><button id="jSave" class="go" type="button">Salva voto</button><span id="jMsg" class="mut small"></span></div>
+    <div class="chips" id="jList"></div>
+  </section>
+
+  <section class="card">
+    <h2>Risultati</h2>
+    <div style="overflow-x:auto"><table class="res"><thead><tr><th>Sfida</th><th>DJ</th><th>Giuria</th><th>Pubblico</th><th>Voti</th><th>Finale</th></tr></thead><tbody id="res"></tbody></table></div>
+    <p class="note" id="resNote"></p>
+  </section>
+
+  <section class="card">
+    <h2>Sfide</h2>
+    <div id="bList"></div>
+    <div class="brow"><input id="nName" placeholder="Nome sfida" aria-label="Nome nuova sfida"><input id="nA" placeholder="DJ 1" aria-label="DJ 1"><input id="nB" placeholder="DJ 2" aria-label="DJ 2"><button id="nAdd" type="button">Aggiungi</button><span></span></div>
+    <h2 style="margin-top:22px;font-size:22px">Impostazioni</h2>
+    <div class="grid2">
+      <label class="f">Peso giuria (%)<input id="cW" type="number" min="0" max="100"></label>
+      <label class="f">Voto massimo del pubblico<input id="cMax" type="number" min="2" max="10"></label>
+    </div>
+    <div class="row" style="margin-top:12px"><button id="cSave" type="button">Salva impostazioni</button><span id="cMsg" class="mut small"></span></div>
+  </section>
+</main>
+
+<script src="/config.js"></script>
+<script src="/common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const CRIT=['Presenza scenica','Tecnica e creatività nel mixaggio','Metrica e messa a tempo','Scelta musicale'];
+let PIN='';try{PIN=sessionStorage.getItem('cdj_pin')||''}catch(e){}
+let D=null,busy=false,lastOk=0;
+const cur=()=>D&&D.battles.find(b=>b.id===D.config.current)||null;
+const el=(t,txt)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;return e};
+
+async function act(op,extra={}){
+  busy=true;
+  try{const r=await CDJ.post({a:'admin',pin:PIN,op,...extra});if(!r.ok)$('note').textContent='Operazione non riuscita: '+r.error;await load();return r}
+  catch(e){$('note').textContent='Connessione assente: operazione non confermata, controlla prima di riprovare.'}
+  finally{busy=false}
+}
+async function load(){
+  try{const r=await CDJ.get({a:'admin',pin:PIN});
+    if(!r.ok){if(r.error==='pin'){gate('PIN errato')}return}
+    D=r;lastOk=Date.now();render()}
+  catch(e){$('note').textContent='Connessione al foglio non riuscita, riprovo…'}
+}
+function gate(m){$('app').hidden=true;$('gate').hidden=false;$('gateMsg').textContent=m||''}
+
+function render(){
+  $('gate').hidden=true;$('app').hidden=false;
+  const b=cur();
+  const pick=$('pick'),key=D.battles.map(x=>x.id+x.name+x.dj1+x.dj2).join('|');
+  if(pick.dataset.k!==key){pick.innerHTML='';for(const x of D.battles){const o=el('option',x.name+' — '+x.dj1+' vs '+x.dj2);o.value=x.id;pick.append(o)}pick.dataset.k=key}
+  if(b&&document.activeElement!==pick)pick.value=b.id;
+  const vs=$('liveVs');vs.textContent='';if(b){vs.append(b.dj1);vs.append(el('b','VS'));vs.append(b.dj2)}
+  const st=b?b.status:'attesa';$('liveState').textContent=st==='aperta'?'Votazione aperta':st==='chiusa'?'Votazione chiusa':'Non ancora aperta';$('liveState').className='pill '+st;
+  $('liveCount').textContent=b?String(D.votes.filter(v=>v.b===b.id).length):'0';
+  $('bOpen').disabled=!b||st==='aperta';$('bClose').disabled=!b||st!=='aperta';$('bReset').disabled=!b;
+  if(!busy)$('note').textContent='Aggiornato alle '+new Date(lastOk).toLocaleTimeString('it-IT')+' · si aggiorna ogni 4 secondi';
+
+  $('jA').textContent=b?b.dj1:'DJ 1';$('jB').textContent=b?b.dj2:'DJ 2';
+  const jl=$('jList');jl.innerHTML='';
+  for(const j of D.jury.filter(j=>b&&j.b===b.id)){
+    const c=el('span');c.className='chip';
+    c.append(el('span',j.juror+': '+CDJ.fmt(CDJ.avg(j.a.filter(x=>x>0)))+' / '+CDJ.fmt(CDJ.avg(j.bb.filter(x=>x>0)))));
+    const e=el('button','Modifica');e.type='button';e.onclick=()=>{$('juror').value=j.juror;CRIT.forEach((_,i)=>{$('ja'+i).value=j.a[i]||'';$('jb'+i).value=j.bb[i]||''})};
+    const d=el('button','Elimina');d.type='button';d.onclick=()=>{if(d.dataset.c)act('delJury',{id:b.id,juror:j.juror});else{d.dataset.c=1;d.textContent='Conferma'}};
+    c.append(e,d);jl.append(c)}
+
+  const rb=$('res');rb.innerHTML='';
+  for(const x of D.battles){
+    const A=CDJ.finalScore(D,x,'a'),B=CDJ.finalScore(D,x,'b');
+    const win=A.F!=null&&B.F!=null&&A.F!==B.F?(A.F>B.F?'a':'b'):null;
+    [['a',x.dj1,A],['b',x.dj2,B]].forEach(([s,dj,R],i)=>{
+      const tr=el('tr');if(win===s)tr.className='win';
+      const pub=R.p10==null?'–':CDJ.fmt(R.p10)+(R.plain10!=null&&Math.abs(R.plain10-R.p10)>0.005?' (semplice '+CDJ.fmt(R.plain10)+')':'');
+      for(const v of [i?'':x.name,dj+(win===s?' ✓':''),CDJ.fmt(R.J),pub,String(R.P.n),CDJ.fmt(R.F)])tr.append(el('td',v));
+      rb.append(tr)})}
+  const w=D.config.juryWeight;
+  $('resNote').textContent='Punteggi in decimi. Giuria: media dei 4 criteri e dei giurati. Pubblico: media per gruppo ("per chi sei venuto") riportata su 10, tra parentesi la media semplice se diversa. Finale: giuria '+w+'% + pubblico '+(100-w)+'%.';
+
+  const bl=$('bList');
+  if(bl.dataset.k!==key&&!bl.contains(document.activeElement)){bl.innerHTML='';
+    for(const x of D.battles){const r=el('div');r.className='brow';
+      const ins=[['name','Nome sfida'],['dj1','DJ 1'],['dj2','DJ 2']].map(([f,ph])=>{const i=el('input');i.value=x[f];i.placeholder=ph;i.setAttribute('aria-label',ph);return i});
+      const sv=el('button','Salva');sv.type='button';sv.onclick=()=>act('battle',{id:x.id,name:ins[0].value.trim(),dj1:ins[1].value.trim(),dj2:ins[2].value.trim()});
+      const d=el('button','Elimina');d.type='button';d.onclick=()=>{if(d.dataset.c)act('delBattle',{id:x.id});else{d.dataset.c=1;d.textContent='Conferma'}};
+      r.append(...ins,sv,d);bl.append(r)}
+    bl.dataset.k=key}
+  for(const [id,v] of [['cW',D.config.juryWeight],['cMax',D.config.scaleMax]])if(document.activeElement!==$(id)&&!$(id).dataset.dirty)$(id).value=v;
+}
+
+const tb=$('jBody');
+CRIT.forEach((c,i)=>{const tr=el('tr');tr.append(el('td',c));for(const s of ['a','b']){const td=el('td'),inp=el('input');inp.type='number';inp.min=1;inp.max=10;inp.step=0.5;inp.inputMode='decimal';inp.id='j'+s+i;inp.setAttribute('aria-label',c);td.append(inp);tr.append(td)}tb.append(tr)});
+
+$('enter').onclick=async()=>{PIN=$('pin').value.trim();try{sessionStorage.setItem('cdj_pin',PIN)}catch(e){}$('gateMsg').textContent='Verifico…';await load()};
+$('pin').onkeydown=e=>{if(e.key==='Enter')$('enter').click()};
+$('pick').onchange=e=>act('select',{id:e.target.value});
+$('bOpen').onclick=()=>{const b=cur();if(b)act('open',{id:b.id})};
+$('bClose').onclick=()=>{const b=cur();if(b)act('close',{id:b.id})};
+$('bReset').onclick=()=>{const b=cur(),bt=$('bReset');if(!b)return;
+  if(!bt.dataset.c){bt.dataset.c=1;bt.textContent='Cancella i voti del pubblico?';setTimeout(()=>{delete bt.dataset.c;bt.textContent='Azzera voti'},5000);return}
+  delete bt.dataset.c;bt.textContent='Azzera voti';act('reset',{id:b.id})};
+$('jSave').onclick=async()=>{
+  const b=cur();if(!b){$('jMsg').textContent='Nessuna sfida selezionata.';return}
+  const juror=$('juror').value.trim();if(!juror){$('jMsg').textContent='Scrivi il nome del giurato.';return}
+  const rd=s=>CRIT.map((_,i)=>{const v=parseFloat($('j'+s+i).value);return v>=1&&v<=10?v:0});
+  const a=rd('a'),bb=rd('b');if(a.includes(0)||bb.includes(0)){$('jMsg').textContent='Servono tutti i voti da 1 a 10.';return}
+  $('jSave').disabled=true;$('jMsg').textContent='Salvo…';
+  const r=await act('jury',{id:b.id,juror,a,b:bb});
+  $('jSave').disabled=false;
+  if(r&&r.ok){$('jMsg').textContent='Salvato per '+juror+'.';CRIT.forEach((_,i)=>{$('ja'+i).value='';$('jb'+i).value=''})}else $('jMsg').textContent='Non salvato, riprova.';
+};
+$('nAdd').onclick=async()=>{const n=$('nName').value.trim(),a=$('nA').value.trim(),b=$('nB').value.trim();if(!n||!a||!b)return;
+  const r=await act('battle',{name:n,dj1:a,dj2:b});if(r&&r.ok){$('nName').value=$('nA').value=$('nB').value=''}};
+for(const id of ['cW','cMax'])$(id).oninput=e=>{e.target.dataset.dirty=1};
+$('cSave').onclick=async()=>{const r=await act('config',{juryWeight:+$('cW').value,scaleMax:+$('cMax').value});if(r&&r.ok){delete $('cW').dataset.dirty;delete $('cMax').dataset.dirty;$('cMsg').textContent='Salvate.'}};
+
+if(!CDJ.API){gate('Sistema non configurato: manca l\'indirizzo dell\'App web in config.js')}
+else if(!PIN)gate();
+else load();
+setInterval(()=>{if(PIN&&!busy&&!$('app').hidden)load()},4000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schermo · New Contest DJ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+body{cursor:default}
+main{min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;padding:clamp(16px,3vw,40px);background:radial-gradient(ellipse at 50% 0%,#2b3a00 0%,#07090a 60%)}
+.head{text-align:center}.head .big{font-size:clamp(28px,4vw,60px);color:var(--lime)}
+.bname{font-size:clamp(18px,2vw,30px);font-weight:700;letter-spacing:.05em}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,56px)}
+.dj{font-family:Anton,Impact,sans-serif;font-size:clamp(40px,7.5vw,140px);line-height:1;text-align:center;text-wrap:balance;text-shadow:0 0 36px rgba(200,255,0,.35)}
+.qr{background:#fff;border-radius:20px;padding:clamp(10px,1.4vw,20px);width:clamp(220px,27vw,420px);text-align:center;color:#07090a;font-weight:700;font-size:clamp(16px,1.6vw,24px)}
+.qr svg{display:block;width:100%;height:auto;margin-bottom:6px}
+.vs{font-family:Anton,Impact,sans-serif;color:var(--lime);font-size:clamp(56px,7vw,120px);text-align:center}
+.foot{display:flex;justify-content:center;align-items:baseline;gap:20px;flex-wrap:wrap}
+.foot .big{font-size:clamp(60px,9vw,150px);color:var(--lime)}
+.state{font-size:clamp(20px,2.6vw,38px);font-weight:700}
+#fs{position:fixed;right:12px;top:12px;opacity:.2}#fs:hover{opacity:1}
+@media(max-width:700px){.stage{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <div class="head"><div class="big">New Contest DJ</div><div class="bname" id="bname"></div></div>
+  <div class="stage">
+    <div class="dj" id="a">In attesa</div>
+    <div><div class="qr" id="qr" hidden></div><div class="vs" id="vs">VS</div></div>
+    <div class="dj" id="b">della sfida</div>
+  </div>
+  <div class="foot"><span class="state" id="state"></span><span class="big" id="count"></span><span class="state" id="countL"></span></div>
+</main>
+<button id="fs" type="button">Schermo intero</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="/config.js"></script>
+<script src="/common.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const voteUrl=location.origin+'/vota';
+let qrDone=false;
+$('fs').onclick=()=>{document.documentElement.requestFullscreen?.().catch(()=>{})};
+function show(r){
+  const b=r.battle;
+  $('bname').textContent=b?b.name:'';
+  $('a').textContent=b?b.dj1:'In attesa';$('b').textContent=b?b.dj2:'della sfida';
+  const open=b&&b.status==='aperta';
+  if(open&&!qrDone){$('qr').innerHTML=CDJ.qrSvg(voteUrl);const t=document.createElement('div');t.textContent='Inquadra e vota';$('qr').append(t);qrDone=true}
+  $('qr').hidden=!open;$('vs').hidden=open;
+  $('state').textContent=!b?'':open?'Votazione aperta':b.status==='chiusa'?'Votazione chiusa':'Votazione in arrivo';
+  const shown=b&&b.status!=='attesa';
+  $('count').textContent=shown?String(r.count):'';$('countL').textContent=shown?(r.count===1?'voto':'voti'):'';
+}
+async function load(){try{const r=await CDJ.get({a:'state'});if(r.ok)show(r)}catch(e){}}
+if(!CDJ.API)$('state').textContent='Sistema di voto non configurato';
+else{load();setInterval(load,3000)}
+}
+</script>
+</body>
+</html>

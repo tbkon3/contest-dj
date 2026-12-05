@@ -1,0 +1,6 @@
+{
+  "cleanUrls": true,
+  "outputDirectory": "public",
+  "redirects": [{ "source": "/", "destination": "/vota", "permanent": false }],
+  "headers": [{ "source": "/config.js", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }]
+}
