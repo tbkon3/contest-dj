@@ -193,16 +193,21 @@ function vote(d) {
   // Un voto per telefono e per sfida: chiave sfida+giro+telefono in cache
   const key = 'v:' + b.id + ':' + b.round + ':' + tok;
   if (CACHE.get(key)) return { ok: false, error: 'gia_votato' };
-  // La scrittura nel foglio va in coda: due scritture in parallelo possono sovrascriversi
+  // In coda solo la prenotazione della riga (pochi ms); la scrittura avviene in parallelo su righe diverse.
+  // Due scritture sulla stessa riga si sovrascriverebbero: per questo ogni voto ha la sua riga riservata.
+  const s = sh('Voti');
   const lock = LockService.getScriptLock();
-  try { lock.waitLock(20000); } catch (x) { return { ok: false, error: 'occupato' }; }
+  try { lock.waitLock(15000); } catch (x) { return { ok: false, error: 'occupato' }; }
+  let row;
   try {
     if (CACHE.get(key)) return { ok: false, error: 'gia_votato' };
-    const s = sh('Voti');
-    s.getRange(s.getLastRow() + 1, 1, 1, 5).setValues([[new Date(), b.id, tok, choice, choice === 1 ? b.dj1 : b.dj2]]);
-    SpreadsheetApp.flush();
     CACHE.put(key, '1', 21600);
+    row = Number(PROPS.getProperty('voti_next')) || 0;
+    const last = s.getLastRow();
+    if (row <= last) row = last + 1;
+    PROPS.setProperty('voti_next', String(row + 1));
   } finally { lock.releaseLock(); }
+  s.getRange(row, 1, 1, 5).setValues([[new Date(), b.id, tok, choice, choice === 1 ? b.dj1 : b.dj2]]);
   return { ok: true };
 }
 
@@ -243,6 +248,7 @@ function admin(d, c) {
         s.getRange(1, 1, v.length, v[0].length).clearContent();
         s.getRange(1, 1, keep.length, v[0].length).setValues(keep);
       }
+      PROPS.setProperty('voti_next', String(keep.length + 1));
       PROPS.setProperty('r_' + id, String(Date.now()));
       setCfg('rivela', 0);
       const r = battleRow(id);
