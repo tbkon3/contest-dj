@@ -118,6 +118,9 @@ Sezioni, nell'ordine:
   - poi votazione chiusa;
   - poi proclamazione, se la modalità è «dopo ogni sfida».
 - La rivelazione finale dei vincitori copre tutto, finché la regia non la spegne.
+- Passaggi animati:
+  - **dall'attesa alla sfida**: lampo, i DJ entrano dai lati ruotando, il logo cade, il nome della sfida si srotola, il «VS» sbatte al centro e lo schermo dà una scossa;
+  - **dalla sfida all'attesa**: lampo e tabellone che rientra.
 - Il tasto si preme da solo quando:
   - si apre una votazione;
   - si danno +30 secondi;
@@ -162,7 +165,7 @@ node score.js       # calcolo dei punteggi (11 prove)
 node server.js &    # sito locale con backend simulato su :8788
 python3 e2e.py          # browser: votazioni, regia, schermo (33 prove)
 python3 e2e_serata.py   # browser: sfide attive, QR giuria, foto (23 prove)
-python3 e2e_regia_live.py  # browser: tasto sfida sullo schermo, annulla votazione, tasti 3D (26 prove)
+python3 e2e_regia_live.py  # browser: tasto sfida sullo schermo, annulla votazione, tasti 3D, animazione di ingresso (28 prove)
 ```
 
 I test nel browser usano Playwright per Python (`pip install playwright && playwright install chromium`) e Pillow per l'immagine di prova.

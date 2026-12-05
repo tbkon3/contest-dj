@@ -32,8 +32,8 @@ body.mouse #fs{opacity:.85}
   radial-gradient(60cqh 60cqh at 8% -10%,rgba(200,255,0,.45),transparent 70%),
   radial-gradient(60cqh 60cqh at 92% -10%,rgba(200,255,0,.45),transparent 70%),
   radial-gradient(80cqh 50cqh at 50% 115%,rgba(130,220,0,.35),transparent 70%);}
-.rays{opacity:.5;mix-blend-mode:screen;background:repeating-conic-gradient(from 160deg at 50% -20%,transparent 0deg 7deg,rgba(200,255,0,.10) 8deg 9deg,transparent 10deg 18deg);animation:sway 9s ease-in-out infinite alternate}
-@keyframes sway{to{transform:translateX(3%) skewX(-4deg)}}
+.rays{opacity:.58;mix-blend-mode:screen;background:repeating-conic-gradient(from 160deg at 50% -20%,transparent 0deg 7deg,rgba(200,255,0,.10) 8deg 9deg,transparent 10deg 18deg);animation:sway 9s ease-in-out infinite alternate}
+@keyframes sway{to{transform:translateX(3.5%) skewX(-4.6deg)}}
 .console{top:auto;height:24cqh;background:url(/img/console.jpg) center bottom/auto 100% repeat-x;opacity:.55;-webkit-mask:linear-gradient(transparent,#000 55%);mask:linear-gradient(transparent,#000 55%)}
 .grain{opacity:.18;background-image:radial-gradient(rgba(255,255,255,.5) 1px,transparent 1.5px);background-size:4px 4px;mix-blend-mode:overlay}
 </style>
@@ -103,7 +103,7 @@ body.mouse #fs{opacity:.85}
 /* avvio o nessuna sfida attiva: solo logo e titolo, niente cornici vuote */
 #stage.boot #c1,#stage.boot #c2,#stage.boot .banner,#stage.empty #c1,#stage.empty #c2,#stage.empty .banner{visibility:hidden}
 #stage.boot #vIdle .title{animation:bootpulse 1.6s ease-in-out infinite}
-@keyframes bootpulse{50%{opacity:.55;transform:scale(.97)}}
+@keyframes bootpulse{50%{opacity:.48;transform:scale(.965)}}
 </style>
   <div class="col mid" id="mid">
     <img class="logo" src="/img/logo.jpg" alt="Life Club · 85 Club">
@@ -144,6 +144,7 @@ body.mouse #fs{opacity:.85}
 #stage.nostats .score,#stage.manual .score{display:none}#stage.nostats .wbrand,#stage.manual .wbrand{display:block}
 @container stage (max-aspect-ratio:7/5){#stage.nostats .wbrand{display:none}#stage.nostats #win{grid-template-rows:1.2fr 1fr 0}}
 #confetti{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}
+#flash{position:absolute;inset:0;pointer-events:none;z-index:9;opacity:0;visibility:hidden;background:radial-gradient(60cqh 60cqh at 50% 50%,#fff,rgba(200,255,0,.85) 45%,rgba(200,255,0,.35) 100%)}
 #confetti i{position:absolute;top:-5cqh;width:1.1cqh;height:2.2cqh;border-radius:.2cqh}
 </style>
 <style>
@@ -160,7 +161,7 @@ body.mouse #fs{opacity:.85}
 .wl2{font-size:min(6cqh,3.5cqw);max-width:96cqw;color:#000;background:var(--lime);padding:.7cqh 3.2cqh;transform:skew(-8deg);box-shadow:0 0 3cqh rgba(200,255,0,.6);white-space:nowrap}
 .wl2 span{display:inline-block;transform:skew(8deg)}
 .soon{font-size:min(7cqh,5.5cqw);color:var(--lime);text-shadow:0 0 3cqh rgba(200,255,0,.8);animation:soon 1.6s ease-in-out infinite}
-@keyframes soon{50%{opacity:.35;transform:scale(.96)}}
+@keyframes soon{50%{opacity:.25;transform:scale(.954)}}
 .wside{gap:4cqh;padding:5cqh 3cqw 18cqh;--n:1}
 .mcard{display:flex;flex-direction:column;align-items:center;gap:1.4cqh}
 .mtag{font-size:calc(min(5.5cqh,4.5cqw) / (0.6 + 0.4 * var(--n)));color:#000;background:var(--lime);padding:.3cqh 2cqh;transform:skew(-8deg);white-space:nowrap}
@@ -195,20 +196,20 @@ body.mouse #fs{opacity:.85}
 </section>
 <style>
 /* movimento continuo leggero (+10%): volti che fluttuano, bagliori che pulsano, riflesso sui banner */
-@keyframes float{50%{transform:translateY(-1.2cqh)}}
-@keyframes glow{50%{filter:drop-shadow(0 0 4cqh rgba(200,255,0,1))}}
-@keyframes qrglow{50%{box-shadow:0 0 0 1cqh var(--lime),0 0 10cqh rgba(200,255,0,.95)}}
-@keyframes vspulse{50%{transform:scale(1.08) rotate(-3deg)}}
+@keyframes float{50%{transform:translateY(-1.4cqh)}}
+@keyframes glow{50%{filter:drop-shadow(0 0 4.6cqh rgba(200,255,0,1))}}
+@keyframes qrglow{50%{box-shadow:0 0 0 1.15cqh var(--lime),0 0 11.5cqh rgba(200,255,0,1)}}
+@keyframes vspulse{50%{transform:scale(1.092) rotate(-3.5deg)}}
 @keyframes sweep{0%,70%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(220%) skewX(-20deg)}}
 .dji .frame,.mdj .frame{animation:float 4.2s ease-in-out infinite,glow 3.2s ease-in-out infinite}
 #c2 .frame,.mdj+.mvs+.mdj .frame{animation-delay:-2.1s,-1.6s}
 .mcard:nth-child(2) .frame{animation-duration:4.8s,3.6s}
 .qr{animation:qrglow 2.4s ease-in-out infinite}
 .vs,.mvs{display:inline-block;animation:vspulse 1.8s ease-in-out infinite}
-.banner,.wl2,.mtag{position:relative;line-height:1.3;background-color:var(--lime);background-image:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%);background-size:300% 100%;background-repeat:no-repeat;animation:sweepbg 5.5s ease-in-out infinite}
+.banner,.wl2,.mtag{position:relative;line-height:1.3;background-color:var(--lime);background-image:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%);background-size:300% 100%;background-repeat:no-repeat;animation:sweepbg 4.8s ease-in-out infinite}
 @keyframes sweepbg{0%,70%{background-position:130% 0}100%{background-position:-30% 0}}
 .wtitle,#vIdle .title{animation:float 6s ease-in-out infinite}
-.console{animation:pulse 2.8s ease-in-out infinite}@keyframes pulse{50%{opacity:.75}}
+.console{animation:pulse 2.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.71}}
 </style>
 <style>
 /* proclamazione finale: tutti i vincitori insieme */
@@ -247,6 +248,7 @@ body.mouse #fs{opacity:.85}
   <div class="col"><img class="wbrand" src="/img/title.jpg" alt="New Contest DJ"><table class="score"><thead><tr><th>DJ</th><th>Giuria</th><th>Pubblico</th><th>Finale</th></tr></thead><tbody id="sbody"></tbody></table></div>
 </section>
 <div id="confetti"></div>
+<div id="flash"></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -280,7 +282,7 @@ $('qr').innerHTML=CDJ.qrSvg(VOTE_URL);
 
 function show(id){
   for(const v of ['vIdle','vVs','vOpen','vClosed']){const el=$(v),on=v===id;if(on===el.classList.contains('on'))continue;
-    if(G){if(on){el.classList.add('on');G.fromTo(el,{autoAlpha:0,scale:.85},{autoAlpha:1,scale:1,duration:.6,ease:'back.out(1.7)'})}else{G.to(el,{autoAlpha:0,duration:.3,onComplete:()=>el.classList.remove('on')})}}
+    if(G){if(on){el.classList.add('on');G.fromTo(el,{autoAlpha:0,scale:.83},{autoAlpha:1,scale:1,duration:.65,ease:'back.out(1.9)'})}else{G.to(el,{autoAlpha:0,duration:.3,onComplete:()=>el.classList.remove('on')})}}
     else el.classList.toggle('on',on)}
 }
 
@@ -288,10 +290,24 @@ function intro(b){
   $('n1').textContent=b.dj1;$('n2').textContent=b.dj2;$('bname').textContent=b.name;
   CDJ.setFace($('f1'),b.img1,1);CDJ.setFace($('f2'),b.img2,2);$('f1').dataset.k=b.img1||'';$('f2').dataset.k=b.img2||'';
   $('c1').classList.remove('lose');$('c2').classList.remove('lose');
+  cur.wantIn=cur.wantIn||false;
+}
+// la sfida entra in scena: DJ dai lati, VS che sbatte al centro, nome della sfida che si srotola.
+// big = si arriva dalla schermata d'attesa: lampo e scossa
+function battleIn(big){
   if(!G)return;
-  G.fromTo('#c1',{x:'-60%',autoAlpha:0},{x:0,autoAlpha:1,duration:1,ease:'power4.out'});
-  G.fromTo('#c2',{x:'60%',autoAlpha:0},{x:0,autoAlpha:1,duration:1,ease:'power4.out'});
-  G.fromTo('.banner',{scaleX:0},{scaleX:1,duration:.7,delay:.3,ease:'expo.out'});
+  if(cur.btl)cur.btl.kill();
+  const tl=G.timeline({defaults:{overwrite:'auto'}});cur.btl=tl;
+  if(big)tl.fromTo('#flash',{autoAlpha:.9},{autoAlpha:0,duration:.8,ease:'power2.out'},0)
+    .to('.rays',{opacity:1,duration:.12,repeat:5,yoyo:true},0);
+  tl.fromTo('#c1',{x:'-115%',rotation:big?-10:-5,autoAlpha:0},{x:0,rotation:0,autoAlpha:1,duration:big?1.15:1,ease:'back.out(1.3)'},big?.15:0)
+    .fromTo('#c2',{x:'115%',rotation:big?10:5,autoAlpha:0},{x:0,rotation:0,autoAlpha:1,duration:big?1.15:1,ease:'back.out(1.3)'},'<')
+    .fromTo('#mid .logo',{y:'-120%',autoAlpha:0},{y:0,autoAlpha:1,duration:.7,ease:'bounce.out'},'<.1')
+    .fromTo('.banner',{scaleX:0},{scaleX:1,duration:.75,ease:'expo.out'},'<.2')
+    .fromTo('#vVs',{scale:big?4:2.6,autoAlpha:0},{scale:1,autoAlpha:1,duration:.55,ease:'expo.in'},'<.15');
+  if(big)tl.fromTo('#grid',{x:-14},{x:0,duration:.7,ease:'elastic.out(1.2,.25)'},'>')
+    .fromTo('#flash',{autoAlpha:.35},{autoAlpha:0,duration:.5},'<');
+  tl.set(['#c1','#c2','#vVs','#mid .logo','#grid'],{clearProps:'transform'});
 }
 
 // --- timer
@@ -311,15 +327,15 @@ setInterval(tick,250);
 
 function setCount(n){
   $('count').textContent=String(n);$('clab').textContent=n===1?'voto':'voti';
-  if(G&&cur.count>=0&&n>cur.count)G.fromTo('#count',{scale:1.6,color:'#fff'},{scale:1,color:'#c8ff00',duration:.7,ease:'elastic.out(1,.35)'});
+  if(G&&cur.count>=0&&n>cur.count)G.fromTo('#count',{scale:1.7,color:'#fff'},{scale:1,color:'#c8ff00',duration:.7,ease:'elastic.out(1,.35)'});
   cur.count=n;
 }
 
 // --- proclamazione
 function confetti(){
   const box=$('confetti');if(!G)return;
-  for(let i=0;i<140;i++){const c=document.createElement('i');c.style.left=(Math.random()*100)+'%';c.style.background=['#c8ff00','#ffffff','#9be000','#eaff7a'][i%4];box.append(c);
-    G.to(c,{y:stage.offsetHeight*1.15,x:(Math.random()-.5)*300,rotation:Math.random()*720,duration:2.5+Math.random()*3,delay:Math.random()*1.8,ease:'power1.in',onComplete:()=>c.remove()})}
+  for(let i=0;i<160;i++){const c=document.createElement('i');c.style.left=(Math.random()*100)+'%';c.style.background=['#c8ff00','#ffffff','#9be000','#eaff7a'][i%4];box.append(c);
+    G.to(c,{y:stage.offsetHeight*1.15,x:(Math.random()-.5)*345,rotation:Math.random()*830,duration:2.5+Math.random()*3,delay:Math.random()*1.8,ease:'power1.in',onComplete:()=>c.remove()})}
 }
 function fillWin(b){
   const w=b.winner,r=b.result||{};
@@ -335,16 +351,16 @@ function reveal(b,instant){
   if(!G||instant){$('win').style.opacity=1;$('win').style.visibility='visible';return}
   const tl=G.timeline();cur.tl=tl;
   tl.set('#win',{autoAlpha:0}).to('#drum',{autoAlpha:1,duration:.4})
-    .fromTo('#drum',{scale:.9},{scale:1.05,duration:2.6,ease:'none'},'<')
+    .fromTo('#drum',{scale:.88},{scale:1.06,duration:2.6,ease:'none'},'<')
     .to('.rays',{opacity:1,duration:.15,repeat:9,yoyo:true},'<')
     .to('#drum',{autoAlpha:0,duration:.3})
     .to('#win',{autoAlpha:1,duration:.4},'<')
-    .fromTo('#win .wf',{scale:.4,autoAlpha:0},{scale:1,autoAlpha:1,duration:.9,ease:'back.out(1.6)'},'<')
+    .fromTo('#win .wf',{scale:.31,autoAlpha:0},{scale:1,autoAlpha:1,duration:.95,ease:'back.out(1.85)'},'<')
     .fromTo('#crown',{y:-stage.offsetHeight*.8,rotation:-25},{y:0,rotation:0,duration:.9,ease:'bounce.out'},'<.2')
     .fromTo('#wname',{scale:3,autoAlpha:0},{scale:1,autoAlpha:1,duration:.7,ease:'expo.out'},'<.3')
     .add(confetti,'<')
-    .fromTo(stage.classList.contains('nostats')?'#win .wbrand':'#sbody tr',{x:80,autoAlpha:0},{x:0,autoAlpha:1,stagger:.25,duration:.6,ease:'power3.out'},'<.3')
-    .to('#crown',{y:-stage.offsetHeight*.015,duration:1.2,yoyo:true,repeat:-1,ease:'sine.inOut'});
+    .fromTo(stage.classList.contains('nostats')?'#win .wbrand':'#sbody tr',{x:92,autoAlpha:0},{x:0,autoAlpha:1,stagger:.25,duration:.6,ease:'power3.out'},'<.3')
+    .to('#crown',{y:-stage.offsetHeight*.017,duration:1.2,yoyo:true,repeat:-1,ease:'sine.inOut'});
 }
 function hideWin(){
   if(cur.tl){cur.tl.kill();cur.tl=null}
@@ -378,7 +394,7 @@ function renderWait(s){
   const half=Math.ceil(list.length/2),L=list.slice(0,half),R=list.slice(half),n=Math.max(1,half);
   if(list.length===1){for(const [id,side] of [['wL',1],['wR',2]]){const col=$(id);col.innerHTML='';col.style.setProperty('--n',1);col.append(card(list[0],side))}}
   else for(const [id,arr] of [['wL',L],['wR',R]]){const col=$(id);col.innerHTML='';col.style.setProperty('--n',n);arr.forEach(x=>col.append(card(x)))}
-  if(G){G.fromTo('#wait .mcard',{y:40,autoAlpha:0},{y:0,autoAlpha:1,stagger:.15,duration:.8,ease:'power3.out'});G.fromTo('#wait .wtitle',{scale:.8,autoAlpha:0},{scale:1,autoAlpha:1,duration:1,ease:'expo.out'})}
+  if(G){G.fromTo('#wait .mcard',{y:46,autoAlpha:0},{y:0,autoAlpha:1,stagger:.15,duration:.85,ease:'back.out(1.4)'});G.fromTo('#wait .wtitle',{scale:.77,autoAlpha:0},{scale:1,autoAlpha:1,duration:1,ease:'expo.out'})}
 }
 
 // --- proclamazione finale (modalità "alla fine delle sfide")
@@ -403,12 +419,12 @@ function renderFinal(s){
   $('drumT').textContent=won.length===1?'E il vincitore è…':'E i vincitori sono…';
   const tl=G.timeline();cur.ftl=tl;
   tl.set('#final',{autoAlpha:0}).to('#drum',{autoAlpha:1,duration:.4})
-    .fromTo('#drum',{scale:.9},{scale:1.05,duration:2.6,ease:'none'},'<')
+    .fromTo('#drum',{scale:.88},{scale:1.06,duration:2.6,ease:'none'},'<')
     .to('.rays',{opacity:1,duration:.15,repeat:9,yoyo:true},'<')
     .to('#drum',{autoAlpha:0,duration:.3}).to('#final',{autoAlpha:1,duration:.4},'<')
     .fromTo('#final .crown',{y:-stage.offsetHeight*.8,rotation:-25},{y:0,rotation:0,duration:.9,ease:'bounce.out'},'<')
     .fromTo('#flab',{scale:3,autoAlpha:0},{scale:1,autoAlpha:1,duration:.7,ease:'expo.out'},'<.3')
-    .fromTo('#final .fcard',{scale:.4,autoAlpha:0},{scale:1,autoAlpha:1,duration:.8,stagger:.5,ease:'back.out(1.6)'},'<.2')
+    .fromTo('#final .fcard',{scale:.31,autoAlpha:0},{scale:1,autoAlpha:1,duration:.85,stagger:.5,ease:'back.out(1.85)'},'<.2')
     .add(confetti,'<.3');
 }
 function hideFinal(){if(cur.ftl){cur.ftl.kill();cur.ftl=null}if(G){G.set('#drum',{autoAlpha:0});G.set('#final',{clearProps:'opacity,visibility'})}finalKey='';finalShown=false;$('confetti').innerHTML='';$('drumT').textContent='E il vincitore è…'}
@@ -431,11 +447,15 @@ function render(s){
   stage.classList.toggle('final',finalOn);
   if(finalOn){renderFinal(s);first=false;return}else if(wasFinal||finalShown)hideFinal();
   const perBattle=!s.screen||s.screen.mode==='sfida';
-  const waiting=!!s.screen&&s.screen.wait===1;stage.classList.toggle('waiting',waiting);
+  const waiting=!!s.screen&&s.screen.wait===1,wasWaiting=stage.classList.contains('waiting');stage.classList.toggle('waiting',waiting);
+  // dalla sfida alla schermata d'attesa: lampo e tabellone che rientra
+  if(waiting&&!wasWaiting&&!first&&G){waitKey='';G.fromTo('#flash',{autoAlpha:.7},{autoAlpha:0,duration:.7,ease:'power2.out'})}
   if(waiting){renderWait(s);fitAll()}else waitKey='';
+  const enterBattle=!waiting&&wasWaiting&&!first&&!!s.battle&&s.battle.id===cur.id;
   const b=s.battle;cur.b=b;
   if(!b){if(cur.id){cur.id=null;if(cur.winShown)hideWin();$('n1').textContent='—';$('n2').textContent='—';$('bname').textContent='New Contest DJ'}show('vIdle');return}
-  if(b.id!==cur.id){cur.id=b.id;cur.count=-1;if(cur.winShown)hideWin();intro(b)}
+  if(b.id!==cur.id){cur.id=b.id;cur.count=-1;if(cur.winShown)hideWin();intro(b);if(first)cur.wantIn=null;else if(!waiting&&wasWaiting)cur.wantIn=true}
+  else if(enterBattle)cur.wantIn=true;
   else if(b.dj1!==$('n1').textContent||b.dj2!==$('n2').textContent||b.name!==$('bname').textContent||(b.img1||'')!==($('f1').dataset.k||'')||(b.img2||'')!==($('f2').dataset.k||'')){$('f1').dataset.k=b.img1||'';$('f2').dataset.k=b.img2||'';$('n1').textContent=b.dj1;$('n2').textContent=b.dj2;$('bname').textContent=b.name;CDJ.setFace($('f1'),b.img1,1);CDJ.setFace($('f2'),b.img2,2)}
   let mode=b.status;
   if(mode==='aperta'&&CDJ.left(b)===0)mode='chiusa';
@@ -448,6 +468,8 @@ function render(s){
   else if(mode==='proclamata'){show('vVs');if(cur.winShown!==b.id){cur.winShown=b.id;reveal(b,first)}}
   else show('vVs'); // sfida presentata dalla regia: DJ contro DJ
   if((mode!=='proclamata'||!perBattle)&&(cur.winShown||$('c1').classList.contains('lose')||$('c2').classList.contains('lose')))hideWin();
+  // l'ingresso parte dopo show(): così l'animazione della vista non lo sovrascrive
+  if(cur.wantIn!=null&&!waiting){battleIn(cur.wantIn);cur.wantIn=null}
   cur.mode=mode;first=false;tick();fitAll();
 }
 

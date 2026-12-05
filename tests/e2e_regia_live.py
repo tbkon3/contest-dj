@@ -30,7 +30,13 @@ with sync_playwright() as p:
     R.locator('.lhead').screenshot(path='/tmp/live_off.png')
     R.click('#bLive');R.wait_for_timeout(300)
     t('tasto acceso subito (ottimistico)',R.get_attribute('#bLive','aria-pressed')=='true')
+    try:
+        S.wait_for_function("parseFloat(getComputedStyle(document.getElementById('flash')).opacity)>0.2",timeout=6000)
+        S.wait_for_function("Math.abs(new DOMMatrix(getComputedStyle(document.getElementById('c1')).transform).m41)>20",timeout=2000);anim=True
+    except Exception as e: anim=False
+    t('ingresso animato: lampo e DJ che entrano dai lati',anim)
     R.wait_for_timeout(1500);S.wait_for_timeout(2500)
+    t('a fine animazione i DJ sono al loro posto',S.evaluate("getComputedStyle(document.getElementById('c1')).transform") in ('none','matrix(1, 0, 0, 1, 0, 0)'))
     t('schermo: sfida presentata (VS), non più attesa','waiting' not in stage() and view()=='vVs',(stage(),view()))
     t('regia: sullo schermo la sfida','Primo' in R.inner_text('#onAir') or 'vs' in R.inner_text('#onAir'),R.inner_text('#onAir'))
     R.locator('.lhead').screenshot(path='/tmp/live_on.png');S.screenshot(path='/tmp/live_vs.png')
