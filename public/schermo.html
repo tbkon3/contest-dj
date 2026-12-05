@@ -276,7 +276,7 @@ function reveal(b,instant){
   fillWin(b);
   $('c1').classList.toggle('lose',b.winner!==1);$('c2').classList.toggle('lose',b.winner!==2);
   if(!G||instant){$('win').style.opacity=1;$('win').style.visibility='visible';return}
-  const tl=G.timeline();
+  const tl=G.timeline();cur.tl=tl;
   tl.set('#win',{autoAlpha:0}).to('#drum',{autoAlpha:1,duration:.4})
     .fromTo('#drum',{scale:.9},{scale:1.05,duration:2.6,ease:'none'},'<')
     .to('.rays',{opacity:1,duration:.15,repeat:9,yoyo:true},'<')
@@ -289,7 +289,11 @@ function reveal(b,instant){
     .fromTo(stage.classList.contains('nostats')?'#win .wbrand':'#sbody tr',{x:80,autoAlpha:0},{x:0,autoAlpha:1,stagger:.25,duration:.6,ease:'power3.out'},'<.3')
     .to('#crown',{y:-stage.offsetHeight*.015,duration:1.2,yoyo:true,repeat:-1,ease:'sine.inOut'});
 }
-function hideWin(){if(G)G.to('#win',{autoAlpha:0,duration:.4});else{$('win').style.opacity=0;$('win').style.visibility='hidden'}cur.winShown=null}
+function hideWin(){
+  if(cur.tl){cur.tl.kill();cur.tl=null}
+  if(G){G.killTweensOf(['#crown','#drum','#win','#confetti i']);G.set('#drum',{autoAlpha:0});G.to('#win',{autoAlpha:0,duration:.4})}
+  else{$('win').style.opacity=0;$('win').style.visibility='hidden';$('drum').style.visibility='hidden'}
+  $('confetti').innerHTML='';$('c1').classList.remove('lose');$('c2').classList.remove('lose');cur.winShown=null}
 
 
 // --- schermata di attesa
@@ -334,7 +338,7 @@ function render(s){
   else if(mode==='chiusa'){$('closedTxt').textContent=showCount?(s.count||0)+' voti · in attesa del verdetto':'In attesa del verdetto';show('vClosed')}
   else if(mode==='proclamata'){show('vVs');if(cur.winShown!==b.id){cur.winShown=b.id;reveal(b,first)}}
   else show('vIdle');
-  if(mode!=='proclamata'&&cur.winShown)hideWin();
+  if(mode!=='proclamata'&&(cur.winShown||$('c1').classList.contains('lose')||$('c2').classList.contains('lose')))hideWin();
   cur.mode=mode;first=false;tick();
 }
 
