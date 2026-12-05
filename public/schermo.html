@@ -276,7 +276,7 @@ function render(s){
 }
 
 async function load(){try{const r=await CDJ.get({a:'state'});if(r.ok){CDJ.syncClock(r.now);render(r)}}catch(e){}}
-if(CDJ.API){load();setInterval(load,2500)}
+if(CDJ.API){load();setInterval(load,1500)}
 }
 </script>
 </body>
