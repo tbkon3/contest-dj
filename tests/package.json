@@ -1,0 +1,12 @@
+{
+  "name": "contest-dj-tests",
+  "private": true,
+  "scripts": {
+    "test": "node test.js && node score.js",
+    "server": "node server.js"
+  },
+  "devDependencies": {
+    "gsap": "3.12.5",
+    "qrcode-generator": "1.4.4"
+  }
+}

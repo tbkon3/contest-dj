@@ -1,0 +1,18 @@
+const fs=require('fs');global.window={CDJ_API:'x'};global.localStorage={getItem(){},setItem(){}};
+eval(fs.readFileSync(require('path').join(__dirname,'..')+'/public/common.js','utf8'));const C=window.CDJ;
+let pass=0,fail=0;const t=(n,c,i)=>{if(c)pass++;else{fail++;console.log('FALLITO',n,JSON.stringify(i))}};
+const B={id:'s1'};const D=(w,votes,jury)=>({config:{juryWeight:w},votes,jury});
+const V=(n1,n2)=>[...Array(n1).fill({b:'s1',c:1}),...Array(n2).fill({b:'s1',c:2})];
+const Jr=(a,bb)=>({b:'s1',a,bb});
+let d=D(70,[],[]);t('nessun voto: finale vuoto',C.finalScore(d,B,'a').F===null);
+d=D(70,V(6,4),[]);let a=C.finalScore(d,B,'a'),b=C.finalScore(d,B,'b');t('solo pubblico 60/40',a.F===6&&b.F===4,[a.F,b.F]);
+d=D(70,[],[Jr([8,8,8,8],[6,6,6,6])]);t('solo giuria',C.finalScore(d,B,'a').F===8&&C.finalScore(d,B,'b').F===6);
+d=D(70,V(6,4),[Jr([8,8,8,8],[6,6,6,6])]);a=C.finalScore(d,B,'a');t('70/30: 8*0.7+6*0.3=7.4',Math.abs(a.F-7.4)<1e-9,a.F);
+b=C.finalScore(d,B,'b');t('70/30: 6*0.7+4*0.3=5.4',Math.abs(b.F-5.4)<1e-9,b.F);
+d=D(100,V(0,10),[Jr([8,8,8,8],[6,6,6,6])]);t('peso giuria 100%: il pubblico non conta',C.finalScore(d,B,'a').F===8);
+d=D(0,V(3,7),[Jr([10,10,10,10],[1,1,1,1])]);t('peso giuria 0%: conta solo il pubblico',C.finalScore(d,B,'b').F===7);
+d=D(70,V(10,0),[]);t('DJ senza voti del pubblico: 0',C.finalScore(d,B,'b').F===0);
+d=D(70,V(5,5),[Jr([7,7,7,7],[7,7,7,7])]);t('parità',C.finalScore(d,B,'a').F===C.finalScore(d,B,'b').F);
+d=D(70,[],[Jr([10,10,10,10],[6,6,6,6]),Jr([6,6,6,6],[10,10,10,10])]);t('due giurati: media',C.finalScore(d,B,'a').J===8&&C.finalScore(d,B,'b').J===8);
+d=D(70,[{b:'s2',c:1},{b:'s1',c:0},...V(1,1)],[{b:'s2',a:[1,1,1,1],bb:[1,1,1,1]}]);t('voti di altre sfide e non validi ignorati',C.finalScore(d,B,'a').P.tot===2&&C.finalScore(d,B,'a').J===null);
+console.log('Punteggi: superati',pass,'falliti',fail);

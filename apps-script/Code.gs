@@ -2,7 +2,7 @@
  * New Contest DJ — API sul Google Sheet.
  * Incolla questo file in Estensioni → Apps Script del foglio e pubblicalo come App web
  * (Esegui come: Me · Chi ha accesso: Chiunque).
- * Schede usate: Config, Sfide, Voti, Giuria.
+ * Schede usate: Config, Sfide, Voti, Giuria, Foto. Specifiche: SPECIFICHE.md
  */
 const SS = SpreadsheetApp.getActive();
 const CACHE = CacheService.getScriptCache();
