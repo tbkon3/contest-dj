@@ -142,6 +142,43 @@ body.mouse #fs{opacity:.85}
 #confetti{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}
 #confetti i{position:absolute;top:-5cqh;width:1.1cqh;height:2.2cqh;border-radius:.2cqh}
 </style>
+<style>
+/* schermata di attesa: tabellone delle sfide ai lati, titolo al centro */
+#wait{position:absolute;inset:0;display:none;grid-template-columns:repeat(3,minmax(0,1fr));z-index:3}
+#stage.waiting #wait{display:grid}
+#stage.waiting #grid,#stage.waiting #win{display:none!important}
+@container stage (max-aspect-ratio:7/5){#wait{grid-template-columns:1fr;grid-template-rows:1.3fr 1fr 1fr}#wait .wmid{order:-1}}
+.wmid{gap:1.5cqh;padding:3cqh 2cqw 20cqh}
+.wmid .logo{height:12cqh}
+.wtitle{height:min(52cqh,46cqw);mix-blend-mode:screen;-webkit-mask:radial-gradient(closest-side,#000 70%,transparent);mask:radial-gradient(closest-side,#000 70%,transparent)}
+.wl1{font:900 min(5.2cqh,4.2cqw)/1.15 Montserrat;letter-spacing:.08em;text-transform:uppercase;text-align:center;text-wrap:balance}
+.wl1 b{display:block;color:var(--lime)}
+.wl2{font-size:min(6cqh,5cqw);color:#000;background:var(--lime);padding:.5cqh 2.5cqh;transform:skew(-8deg);box-shadow:0 0 3cqh rgba(200,255,0,.6);white-space:nowrap}
+.wl2 span{display:inline-block;transform:skew(8deg)}
+.soon{font-size:min(7cqh,5.5cqw);color:var(--lime);text-shadow:0 0 3cqh rgba(200,255,0,.8);animation:soon 1.6s ease-in-out infinite}
+@keyframes soon{50%{opacity:.35;transform:scale(.96)}}
+.wside{gap:4cqh;padding:5cqh 3cqw 18cqh;--n:1}
+.mcard{display:flex;flex-direction:column;align-items:center;gap:1.4cqh}
+.mtag{font-size:calc(min(5.5cqh,4.5cqw) / (0.6 + 0.4 * var(--n)));color:#000;background:var(--lime);padding:.3cqh 2cqh;transform:skew(-8deg);white-space:nowrap}
+.mtag span{display:inline-block;transform:skew(8deg)}
+.mrow{display:flex;align-items:center;gap:2.5cqw}
+.mdj{display:flex;flex-direction:column;align-items:center;gap:1cqh;min-width:0}
+.mdj .frame{height:calc(min(54cqh,27cqw) / var(--n))}
+.mdj b{font-size:calc(min(7.5cqh,5cqw) / (0.5 + 0.5 * var(--n)));white-space:nowrap;text-shadow:0 .5cqh 0 #000,0 0 2cqh rgba(200,255,0,.5)}
+.mvs{font-size:calc(min(10cqh,6cqw) / (0.5 + 0.5 * var(--n)));color:var(--lime);text-shadow:0 0 3cqh rgba(200,255,0,.8)}
+.mdj.lose{filter:grayscale(1) brightness(.4)}
+</style>
+<section id="wait">
+  <div class="col wside" id="wL"></div>
+  <div class="col wmid">
+    <img class="logo" src="/img/logo.jpg" alt="Life Club · 85 Club">
+    <img class="wtitle" src="/img/title.jpg" alt="New Contest DJ">
+    <div class="wl1" id="wl1"></div>
+    <div class="wl2 mk"><span id="wl2"></span></div>
+    <div class="soon mk">Si comincia tra poco</div>
+  </div>
+  <div class="col wside" id="wR"></div>
+</section>
 <div id="drum" class="mk">E il vincitore è…</div>
 <section id="win">
   <div class="col"><div class="frame wf"><img id="wf" alt=""></div></div>
@@ -254,10 +291,36 @@ function reveal(b,instant){
 }
 function hideWin(){if(G)G.to('#win',{autoAlpha:0,duration:.4});else{$('win').style.opacity=0;$('win').style.visibility='hidden'}cur.winShown=null}
 
+
+// --- schermata di attesa
+let waitKey='';
+function card(x){
+  const c=document.createElement('div');c.className='mcard';
+  const t=document.createElement('div');t.className='mtag mk';const ts=document.createElement('span');ts.textContent=x.name;t.append(ts);
+  const r=document.createElement('div');r.className='mrow';
+  const dj=(name,img,side)=>{const d=document.createElement('div');d.className='mdj'+(x.status==='proclamata'&&x.winner&&x.winner!==side?' lose':'');
+    const f=document.createElement('div');f.className='frame';const im=document.createElement('img');im.src=CDJ.face(img,side);im.alt='';f.append(im);
+    const n=document.createElement('b');n.className='mk';n.textContent=name;d.append(f,n);return d};
+  const vs=document.createElement('div');vs.className='mvs mk';vs.textContent='VS';
+  r.append(dj(x.dj1,x.img1,1),vs,dj(x.dj2,x.img2,2));c.append(t,r);return c;
+}
+function renderWait(s){
+  const sc=s.screen||{},list=s.list||[];
+  const l1=sc.l1||'Primo contest DJ dedicato ai nuovi talenti';
+  const wl1=$('wl1');wl1.textContent='';const parts=l1.split(/\s+(dedicat[oa]\s.*)$/i);
+  if(parts.length>1){wl1.append(parts[0]);const bb=document.createElement('b');bb.textContent=parts[1];wl1.append(bb)}else wl1.textContent=l1;
+  $('wl2').textContent=sc.l2||'';$('wl2').parentElement.style.display=sc.l2?'':'none';
+  const key=JSON.stringify(list);if(key===waitKey)return;waitKey=key;
+  const half=Math.ceil(list.length/2),L=list.slice(0,half),R=list.slice(half),n=Math.max(1,half);
+  for(const [id,arr] of [['wL',L],['wR',R]]){const col=$(id);col.innerHTML='';col.style.setProperty('--n',n);arr.forEach(x=>col.append(card(x)))}
+  if(G){G.fromTo('#wait .mcard',{y:40,autoAlpha:0},{y:0,autoAlpha:1,stagger:.15,duration:.8,ease:'power3.out'});G.fromTo('#wait .wtitle',{scale:.8,autoAlpha:0},{scale:1,autoAlpha:1,duration:1,ease:'expo.out'})}
+}
 function render(s){
   if(!s)return;cur.state=s;
   if(!fromUrl&&s.screen&&(s.screen.w!==scr.w||s.screen.h!==scr.h)){scr={w:s.screen.w||0,h:s.screen.h||0};fit()}
   const showCount=!s.screen||s.screen.count!==0;stage.classList.toggle('nocount',!showCount);stage.classList.toggle('nostats',!!s.screen&&s.screen.stats===0);
+  const waiting=!!s.screen&&s.screen.wait===1;stage.classList.toggle('waiting',waiting);
+  if(waiting)renderWait(s);else waitKey='';
   const b=s.battle;cur.b=b;
   if(!b){show('vIdle');return}
   if(b.id!==cur.id){cur.id=b.id;cur.count=-1;if(cur.winShown)hideWin();intro(b)}

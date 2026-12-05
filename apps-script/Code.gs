@@ -75,7 +75,12 @@ function countVotes(id) {
 
 function weight(c) { return Math.min(100, Math.max(0, num(c.peso_giuria, 70))); }
 
-function screenCfg(c) { return { w: num(c.schermo_w, 0), h: num(c.schermo_h, 0), count: num(c.mostra_voti, 1) ? 1 : 0, stats: num(c.mostra_esito, 1) ? 1 : 0 }; }
+function screenCfg(c) {
+  return {
+    w: num(c.schermo_w, 0), h: num(c.schermo_h, 0), count: num(c.mostra_voti, 1) ? 1 : 0, stats: num(c.mostra_esito, 1) ? 1 : 0,
+    wait: num(c.attesa, 0) ? 1 : 0, l1: String(c.attesa_riga1 || ''), l2: String(c.attesa_riga2 || '')
+  };
+}
 
 function juryPinOk(pin, c) {
   return String(pin) === String(c.pin_giuria) || String(pin) === String(c.pin);
@@ -107,8 +112,9 @@ function saveJury(id, juror, a, bb) {
 }
 
 function publicState() {
-  const c = cfg(), b = battles().find(x => x.id === String(c.sfida_corrente)) || null;
-  return { ok: true, battle: b, count: b ? countVotes(b.id) : 0, screen: screenCfg(c) };
+  const c = cfg(), all = battles(), b = all.find(x => x.id === String(c.sfida_corrente)) || null;
+  const list = all.map(x => ({ id: x.id, name: x.name, dj1: x.dj1, dj2: x.dj2, img1: x.img1, img2: x.img2, status: x.status, winner: x.winner }));
+  return { ok: true, battle: b, count: b ? countVotes(b.id) : 0, screen: screenCfg(c), list: list };
 }
 
 function doGet(e) {
@@ -196,6 +202,7 @@ function admin(d, c) {
       setCell(id, COL.stato, 'aperta');
       setCell(id, COL.chiude, dur > 0 ? now + dur * 1000 + 1500 : '');
       setCfg('sfida_corrente', id);
+      setCfg('attesa', 0);
       return { ok: true };
     }
     case 'extend': {
@@ -258,6 +265,9 @@ function admin(d, c) {
       if (d.screenW != null) setCfg('schermo_w', Math.min(16000, Math.max(0, Math.round(num(d.screenW, 0)))));
       if (d.showCount != null) setCfg('mostra_voti', d.showCount ? 1 : 0);
       if (d.showStats != null) setCfg('mostra_esito', d.showStats ? 1 : 0);
+      if (d.wait != null) setCfg('attesa', d.wait ? 1 : 0);
+      if (d.waitL1 != null) setCfg('attesa_riga1', String(d.waitL1).slice(0, 120));
+      if (d.waitL2 != null) setCfg('attesa_riga2', String(d.waitL2).slice(0, 120));
       if (d.screenH != null) setCfg('schermo_h', Math.min(8000, Math.max(0, Math.round(num(d.screenH, 0)))));
       return { ok: true };
     }

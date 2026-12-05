@@ -39,6 +39,8 @@ input[type=range]{accent-color:var(--lime);padding:0;border:0;background:none}
 label.f{display:block;font-size:14px;color:var(--mut)}label.f input,label.f select{margin-top:4px}
 .prev{margin-top:14px;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;width:100%}
 .prev iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
+
+.waitbox{padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--line)}
 label.tog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:700;cursor:pointer}label.tog input{width:26px;height:26px;min-height:0;accent-color:var(--lime)}
 #gate{max-width:380px;margin:18vh auto 0;text-align:center}#gate input{text-align:center;font-size:24px;letter-spacing:.3em;margin:16px 0}
 @media(max-width:760px){.live{grid-template-columns:1fr 1fr}.live>div:first-child{grid-column:1/-1}.num{text-align:left}.brow{grid-template-columns:1fr 1fr}.brow>*:first-child{grid-column:1/-1}}
@@ -59,6 +61,14 @@ label.tog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:7
   </div>
 
   <section class="card">
+    <div class="waitbox">
+      <label class="tog" style="margin-top:0"><input type="checkbox" id="sWait"> <span>Schermata di attesa sullo schermo (prima delle sfide). Si spegne da sola quando apri una votazione.</span></label>
+      <div class="grid2" style="margin-top:10px">
+        <label class="f">Prima riga<input id="wL1" maxlength="120"></label>
+        <label class="f">Seconda riga (data e locale)<input id="wL2" maxlength="120"></label>
+      </div>
+      <div class="row" style="margin-top:10px"><button id="wSave" type="button">Salva testi</button><span id="wMsg" class="mut small"></span></div>
+    </div>
     <h2>Sfida in corso</h2>
     <select id="pick" style="max-width:420px" aria-label="Sfida sullo schermo"></select>
     <div class="live" style="margin-top:16px">
@@ -88,22 +98,6 @@ label.tog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:7
   </section>
 
   <section class="card">
-    <h2>Giuria</h2>
-    <p class="mut small" id="jInfo"></p>
-    <div style="overflow-x:auto"><table class="res" style="margin-bottom:18px"><thead><tr><th>Giurato</th><th id="jhA">DJ 1</th><th id="jhB">DJ 2</th><th></th></tr></thead><tbody id="jTab"></tbody></table></div>
-    <p class="small" style="font-weight:800;margin:0 0 8px">Inserisci o correggi un voto da qui</p>
-    <input id="juror" placeholder="Nome del giurato" style="max-width:320px" aria-label="Nome del giurato">
-    <div style="overflow-x:auto"><table class="jgrid"><thead><tr><th style="text-align:left">Criterio (1–10)</th><th id="jA">DJ 1</th><th id="jB">DJ 2</th></tr></thead><tbody id="jBody"></tbody></table></div>
-    <div class="row" style="margin-top:14px"><button id="jSave" class="go" type="button">Salva voto</button><span id="jMsg" class="mut small"></span></div>
-  </section>
-
-  <section class="card">
-    <h2>Risultati</h2>
-    <div style="overflow-x:auto"><table class="res"><thead><tr><th>Sfida</th><th>DJ</th><th>Giuria</th><th>Pubblico</th><th>Voti</th><th>Finale</th></tr></thead><tbody id="res"></tbody></table></div>
-    <p class="note" id="resNote"></p>
-  </section>
-
-  <section class="card">
     <h2>Schermo (ledwall)</h2>
     <div class="grid2">
       <label class="f">Formato<select id="sPre">
@@ -124,6 +118,23 @@ label.tog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:7
     <p class="note">Lo schermo si adatta da solo: il contenuto viene scalato per riempire l'uscita senza deformarsi. Dai formati larghi in su usa 3 colonne allineate alle cornici delle TV, con il QR nella TV centrale. Se non conosci la risoluzione scegli "Adatta alla finestra".</p>
     <div class="prev" id="prev"><iframe id="prevF" title="Anteprima schermo" src="about:blank"></iframe></div>
   </section>
+
+  <section class="card">
+    <h2>Giuria</h2>
+    <p class="mut small" id="jInfo"></p>
+    <div style="overflow-x:auto"><table class="res" style="margin-bottom:18px"><thead><tr><th>Giurato</th><th id="jhA">DJ 1</th><th id="jhB">DJ 2</th><th></th></tr></thead><tbody id="jTab"></tbody></table></div>
+    <p class="small" style="font-weight:800;margin:0 0 8px">Inserisci o correggi un voto da qui</p>
+    <input id="juror" placeholder="Nome del giurato" style="max-width:320px" aria-label="Nome del giurato">
+    <div style="overflow-x:auto"><table class="jgrid"><thead><tr><th style="text-align:left">Criterio (1–10)</th><th id="jA">DJ 1</th><th id="jB">DJ 2</th></tr></thead><tbody id="jBody"></tbody></table></div>
+    <div class="row" style="margin-top:14px"><button id="jSave" class="go" type="button">Salva voto</button><span id="jMsg" class="mut small"></span></div>
+  </section>
+
+  <section class="card">
+    <h2>Risultati</h2>
+    <div style="overflow-x:auto"><table class="res"><thead><tr><th>Sfida</th><th>DJ</th><th>Giuria</th><th>Pubblico</th><th>Voti</th><th>Finale</th></tr></thead><tbody id="res"></tbody></table></div>
+    <p class="note" id="resNote"></p>
+  </section>
+
 
   <section class="card">
     <h2>Sfide</h2>
@@ -238,6 +249,8 @@ function render(){
     $('sW').value=sc.w;$('sH').value=sc.h;const k=sc.w+'x'+sc.h;$('sPre').value=[...$('sPre').options].some(o=>o.value===k)?k:'custom'}
   if(!$('sCount').dataset.saving)$('sCount').checked=sc.count!==0;
   if(!$('sStats').dataset.saving)$('sStats').checked=sc.stats!==0;
+  if(!$('sWait').dataset.saving)$('sWait').checked=sc.wait===1;
+  for(const [id,k] of [['wL1','l1'],['wL2','l2']])if(document.activeElement!==$(id)&&!$(id).dataset.dirty)$(id).value=sc[k]||'';
   preview(sc);
 
   // sfide
@@ -299,6 +312,9 @@ async function toggle(id,key,field,onTxt,offTxt){const el=$(id),on=el.checked;el
   const r=await act('config',{[field]:on?1:0});delete el.dataset.saving;el.disabled=false;
   if(r&&r.ok)$('sMsg').textContent=on?onTxt:offTxt;else{el.checked=!on;$('sMsg').textContent='Non salvato, riprova.'}}
 $('sCount').onchange=()=>toggle('sCount','count','showCount','Numero dei voti visibile sullo schermo.','Numero dei voti nascosto sullo schermo.');
+$('sWait').onchange=()=>toggle('sWait','wait','wait','Schermata di attesa accesa.','Schermata di attesa spenta.').then(()=>{$('wMsg').textContent=$('sMsg').textContent});
+for(const id of ['wL1','wL2'])$(id).oninput=()=>{$(id).dataset.dirty=1;$('wMsg').textContent='Non ancora salvato'};
+$('wSave').onclick=async()=>{$('wMsg').textContent='Salvo…';const r=await act('config',{waitL1:$('wL1').value.trim(),waitL2:$('wL2').value.trim()});if(r&&r.ok){delete $('wL1').dataset.dirty;delete $('wL2').dataset.dirty;$('wMsg').textContent='Testi salvati.'}};
 $('sStats').onchange=()=>toggle('sStats','stats','showStats','Statistiche finali visibili.','Statistiche finali nascoste: al loro posto il titolo del contest.');
 $('sPre').onchange=()=>{const v=$('sPre').value;if(v!=='custom'){const [w,h]=v.split('x');$('sW').value=w;$('sH').value=h}$('sW').dataset.dirty=1};
 $('sW').oninput=$('sH').oninput=()=>{$('sW').dataset.dirty=1;$('sPre').value='custom'};
