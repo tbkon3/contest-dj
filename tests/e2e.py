@@ -84,7 +84,7 @@ with sync_playwright() as p:
     R.click('#bFinal');R.click('#bFinal');R.wait_for_timeout(1500)
     N=page(1280,720);N.goto(BASE+'/schermo?w=1920&h=1080')
     S.wait_for_timeout(9000);t('schermo: proclamazione finale con 2 vincitori',S.evaluate("document.getElementById('stage').classList.contains('final')") and S.evaluate("document.querySelectorAll('#final .fcard').length")==2)
-    S.screenshot(path='final_wide.png');N.wait_for_timeout(2000);N.screenshot(path='final_169.png')
+    S.screenshot(path='/tmp/final_wide.png');N.wait_for_timeout(2000);N.screenshot(path='/tmp/final_169.png')
     phones[2].wait_for_timeout(5500);t('telefono: elenco vincitori','Vincitori' in phones[2].inner_text('#view'),phones[2].inner_text('#view'))
     R.click('#bFinal');R.wait_for_timeout(1500);S.wait_for_timeout(2500)
     t('togli vincitori: schermo torna normale',not S.evaluate("document.getElementById('stage').classList.contains('final')"))

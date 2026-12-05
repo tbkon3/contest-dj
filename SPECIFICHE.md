@@ -15,7 +15,7 @@ Portale di voto per il contest DJ al Club 85 – Life Club Bolzano: pubblico da 
 
 | Scheda | Contenuto |
 |---|---|
-| `Config` | chiave/valore: `pin` (regia), `pin_giuria`, `peso_giuria`, `sfida_corrente`, `durata_voto`, `schermo_w`, `schermo_h`, `mostra_voti`, `mostra_esito`, `attesa`, `attesa_riga1`, `attesa_riga2`, `proclamazione` (`fine`/`sfida`), `rivela` |
+| `Config` | chiave/valore: `pin` (regia), `pin_giuria`, `peso_giuria`, `sfida_corrente`, `durata_voto`, `schermo_w`, `schermo_h`, `mostra_voti`, `mostra_esito`, `attesa` (tasto «Sfida sullo schermo» spento), `attesa_riga1`, `attesa_riga2`, `proclamazione` (`fine`/`sfida`), `rivela` |
 | `Sfide` | `id, nome, dj1, dj2, stato, ordine, chiude_alle, vincitore, esito, foto_dj1, foto_dj2, attiva` |
 | `Voti` | registro dei voti del pubblico (riscritto alla chiusura, al verdetto e all'azzeramento) |
 | `Giuria` | un voto per giurato e per sfida: 4 criteri × 2 DJ |
@@ -60,26 +60,37 @@ I PIN stanno solo nel foglio, mai nel codice.
 
 ### `/regia`: admin (PIN regia)
 Sezioni, nell'ordine:
-1. **Sfida in corso**:
+1. **Testi della schermata d'attesa**: le due righe della pagina principale dello schermo.
+2. **Sfida in corso**:
+   - tasto a pressione **Sfida sullo schermo**:
+     - premuto (luce rossa): la sfida in corso è sul ledwall;
+     - non premuto: il ledwall mostra la schermata d'attesa, che è la pagina principale;
+     - sotto c'è sempre scritto cosa c'è sullo schermo in quel momento;
    - scelta tra le sfide attive, con stato, tempo, voti e ripartizione;
-   - durata, Apri, +30 secondi, Chiudi, Azzera (voti e verdetto della sfida).
-2. **Proclamazione**:
+   - durata e i comandi del voto:
+     - **Apri votazione**: preme da solo il tasto e porta lo schermo dalla presentazione della sfida al QR;
+     - **+30 secondi**;
+     - **Chiudi votazione**;
+     - **Annulla votazione**: cancella i voti del pubblico di quel giro e riporta lo schermo sulla sfida, pronta a ripartire. I voti della giuria restano;
+     - **Azzera voti e verdetto**.
+   - Mentre la votazione è aperta non si può cambiare sfida né tornare alla schermata d'attesa: prima si chiude o si annulla.
+   - I tasti hanno un effetto 3D: si abbassano quando li premi. Gli errori compaiono in un avviso in basso.
+3. **Proclamazione**:
    - modalità **alla fine delle sfide** (predefinita) o **dopo ogni sfida**;
    - "Decidi: vince …" sul punteggio calcolato;
    - **Decisione manuale**, che salta la votazione: il vincitore lo sceglie la regia e nei risultati compare "decisa a mano";
    - "Mostra i vincitori sullo schermo (n/N)" per la rivelazione finale.
    - Le azioni importanti chiedono conferma con un secondo clic entro 6 secondi.
-3. **Peso giuria/pubblico**: cursore 0–100 (predefinito 70/30).
-4. **Schermo (ledwall)**:
-   - schermata d'attesa con i suoi testi;
+4. **Peso giuria/pubblico**: cursore 0–100 (predefinito 70/30).
+5. **Schermo (ledwall)**:
    - risoluzione con preset e anteprima in scala;
    - "Mostra il numero dei voti" e "Mostra le statistiche finali", entrambi spenti di default.
-5. **Giuria**:
+6. **Giuria**:
    - QR piccolo verso `/giuria` con il PIN dei giurati;
    - tabella dei voti per la sfida;
    - inserimento o correzione di un voto dalla regia.
-6. **Risultati**: giuria, pubblico, voti e finale per ogni sfida attiva.
-7. **Sfide**:
+7. **Risultati**: giuria, pubblico, voti e finale per ogni sfida attiva.
+8. **Sfide**:
    - spunta **Stasera** per le sfide attive, **massimo 4**;
    - nome, DJ e foto per ogni sfida, Salva ed Elimina, aggiunta di nuove sfide;
    - **Foto dei DJ**: caricamento delle foto dei nuovi concorrenti.
@@ -99,8 +110,24 @@ Sezioni, nell'ordine:
 - **Pubblico**: quota dei voti ricevuti; il 60% dei voti vale 6,00.
 - **Finale**: `giuria × peso + pubblico × (100 − peso)`. Se manca una delle due parti si usa l'altra.
 
+### Cosa mostra lo schermo
+- Il tasto «Sfida sullo schermo» corrisponde alla chiave `attesa` in `Config` (1 = tasto spento, schermata d'attesa). Se la chiave manca, si parte dalla schermata d'attesa.
+- Con il tasto premuto, lo schermo mostra la sfida in corso:
+  - presentazione DJ contro DJ;
+  - poi votazione con il QR;
+  - poi votazione chiusa;
+  - poi proclamazione, se la modalità è «dopo ogni sfida».
+- La rivelazione finale dei vincitori copre tutto, finché la regia non la spegne.
+- Il tasto si preme da solo quando:
+  - si apre una votazione;
+  - si danno +30 secondi;
+  - si annulla una votazione;
+  - si proclama un vincitore in modalità «dopo ogni sfida».
+- Il tasto si spegne da solo se la sfida in corso viene tolta da stasera o eliminata.
+- Con la votazione aperta, il server rifiuta lo spegnimento del tasto e il cambio di sfida, con l'errore `aperta`. La votazione conta come aperta anche nei 2,5 secondi di tolleranza dopo lo scadere.
+
 ### Votazione del pubblico
-- Aprire una votazione chiude le altre, spegne la schermata d'attesa e la rivelazione.
+- Aprire una votazione chiude le altre, porta la sfida sullo schermo e spegne la rivelazione.
 - "+30 secondi" funziona su una votazione aperta con timer o già chiusa (la riapre).
 - L'azzeramento cancella voti e verdetto e avvia un nuovo "giro", così i telefoni possono votare di nuovo.
 - **Prestazioni**: i voti sono salvati in modo che 60 voti contemporanei passino senza errori. L'elenco delle sfide è tenuto pronto in memoria per 60 secondi.
@@ -130,11 +157,12 @@ Sezioni, nell'ordine:
 
 ```
 cd tests && npm install
-node test.js        # backend in un foglio simulato (131 prove)
+node test.js        # backend in un foglio simulato (156 prove)
 node score.js       # calcolo dei punteggi (11 prove)
 node server.js &    # sito locale con backend simulato su :8788
 python3 e2e.py          # browser: votazioni, regia, schermo (33 prove)
 python3 e2e_serata.py   # browser: sfide attive, QR giuria, foto (23 prove)
+python3 e2e_regia_live.py  # browser: tasto sfida sullo schermo, annulla votazione, tasti 3D (26 prove)
 ```
 
 I test nel browser usano Playwright per Python (`pip install playwright && playwright install chromium`) e Pillow per l'immagine di prova.

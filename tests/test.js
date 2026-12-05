@@ -177,4 +177,46 @@ adm('delPhoto',{key:'cache-t'});t('eliminazione svuota la cache',S.get({a:'photo
 t('nome che sembra una formula neutralizzato',adm('battle',{name:'=IMPORTXML("x")',dj1:'+1',dj2:'ok'}).ok&&S.data.Sfide[S.data.Sfide.length-1][1].startsWith("'=")&&S.data.Sfide[S.data.Sfide.length-1][2]==="'+1");
 t('foto senza PIN rifiutata',S.post({a:'admin',pin:'1',op:'photo',key:'y',name:'y',data:px}).ok===false);
 
+// --- Tasto "Sfida sullo schermo", annulla votazione, cambi bloccati durante il voto
+S=make();
+const scr=()=>st().screen;
+t('senza impostazione si parte dalla schermata d\'attesa',(()=>{const r=S.data.Config.findIndex(x=>x[0]==='attesa');if(r>=0)S.data.Config.splice(r,1);return scr().wait===1})());
+t('sfida sullo schermo: acceso',adm('live',{on:1}).ok&&scr().wait===0);
+t('sfida sullo schermo: spento',adm('live',{on:0}).ok&&scr().wait===1);
+adm('open',{id:'s1',duration:60});
+t('aprire la votazione porta la sfida sullo schermo',scr().wait===0&&st().battle.status==='aperta');
+t('con il voto aperto non si torna all\'attesa',adm('live',{on:0}).error==='aperta'&&scr().wait===0);
+t('…neanche con la vecchia impostazione wait',adm('config',{wait:1}).error==='aperta'&&scr().wait===0);
+t('con il voto aperto non si cambia sfida',adm('select',{id:'s2'}).error==='aperta'&&st().battle.id==='s1');
+t('riselezionare la stessa sfida va bene',adm('select',{id:'s1'}).ok);
+vote('tok-aaaaaaaa1',1);vote('tok-aaaaaaaa2',2);vote('tok-aaaaaaaa3',1);
+S.post({a:'jury',pin:J,juror:'Marco',a1:[7,7,7,7],b1:[6,6,6,6],id:'s1'});
+const roundC=st().battle.round;
+t('annulla votazione',adm('cancel',{id:'s1'}).ok);
+t('annulla: sfida di nuovo in presentazione',(()=>{const s=st();return s.battle.id==='s1'&&s.battle.status==='attesa'&&!s.battle.closesAt&&s.screen.wait===0})());
+t('annulla: voti del pubblico cancellati',st().count===0&&S.get({a:'admin',pin:A}).votes.filter(v=>v.b==='s1').length===0);
+t('annulla: voti della giuria tenuti',S.get({a:'admin',pin:A}).jury.some(j=>j.b==='s1'));
+t('annulla: nuovo giro, i telefoni possono rivotare',st().battle.round!==roundC&&(adm('open',{id:'s1',duration:60}),vote('tok-aaaaaaaa1',2).ok));
+adm('close',{id:'s1'});
+t('dopo la chiusura si torna all\'attesa',adm('live',{on:0}).ok&&scr().wait===1);
+t('annulla anche a votazione chiusa',adm('cancel',{id:'s1'}).ok&&st().battle.status==='attesa'&&st().count===0);
+t('e si può cambiare sfida',adm('select',{id:'s2'}).ok&&st().battle.id==='s2');
+adm('open',{id:'s2',duration:1});S.tick(4000);
+t('timer scaduto: cambiare sfida è permesso',adm('select',{id:'s1'}).ok);
+adm('winner',{id:'s2',side:1,result:{manual:1}});
+t('annulla rifiutato su sfida proclamata',adm('cancel',{id:'s2'}).error==='proclamata');
+t('annulla su sfida inesistente',adm('cancel',{id:'zz'}).error==='sfida');
+adm('config',{mode:'sfida'});adm('live',{on:0});
+adm('winner',{id:'s1',side:2,result:{manual:1}});
+t('proclamazione dopo ogni sfida: la sfida va sullo schermo',scr().wait===0);
+adm('config',{mode:'fine'});adm('live',{on:0});adm('reset',{id:'s1'});adm('winner',{id:'s1',side:2,result:{manual:1}});
+t('proclamazione alla fine: lo schermo resta sull\'attesa',scr().wait===1);
+adm('live',{on:1});
+t('disattivare la sfida corrente riporta all\'attesa',adm('active',{id:'s1',on:0}).ok&&scr().wait===1);
+adm('active',{id:'s1',on:1});adm('select',{id:'s1'});adm('live',{on:1});
+adm('reset',{id:'s1'});adm('open',{id:'s1',duration:60});t('non si elimina una sfida in votazione',adm('delBattle',{id:'s1'}).error==='aperta');adm('close',{id:'s1'});adm('live',{on:1});
+t('eliminare la sfida corrente riporta all\'attesa',adm('delBattle',{id:'s1'}).ok&&scr().wait===1);
+for(const b of S.get({a:'admin',pin:A}).battles)adm('active',{id:b.id,on:0});
+t('senza sfide attive il tasto non si accende',adm('live',{on:1}).error==='non_attiva'&&scr().wait===1);
+
 console.log('\nTest superati:',pass,' falliti:',fail);

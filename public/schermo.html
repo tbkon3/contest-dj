@@ -446,7 +446,7 @@ function render(s){
   else if(mode==='chiusa'){$('closedTxt').textContent=showCount?(s.count||0)+' voti · in attesa del verdetto':'In attesa del verdetto';show('vClosed')}
   else if(mode==='proclamata'&&!perBattle){$('closedTxt').textContent='Verdetto alla fine delle sfide';show('vClosed')}
   else if(mode==='proclamata'){show('vVs');if(cur.winShown!==b.id){cur.winShown=b.id;reveal(b,first)}}
-  else show('vIdle');
+  else show('vVs'); // sfida presentata dalla regia: DJ contro DJ
   if((mode!=='proclamata'||!perBattle)&&(cur.winShown||$('c1').classList.contains('lose')||$('c2').classList.contains('lose')))hideWin();
   cur.mode=mode;first=false;tick();fitAll();
 }

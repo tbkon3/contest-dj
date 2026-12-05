@@ -122,7 +122,7 @@ function weight(c) { return Math.min(100, Math.max(0, num(c.peso_giuria, 70))); 
 function screenCfg(c) {
   return {
     w: num(c.schermo_w, 0), h: num(c.schermo_h, 0), count: num(c.mostra_voti, 1) ? 1 : 0, stats: num(c.mostra_esito, 1) ? 1 : 0,
-    wait: num(c.attesa, 0) ? 1 : 0, l1: String(c.attesa_riga1 || ''), l2: String(c.attesa_riga2 || ''),
+    wait: num(c.attesa, 1) ? 1 : 0, l1: String(c.attesa_riga1 || ''), l2: String(c.attesa_riga2 || ''),
     mode: String(c.proclamazione || 'fine') === 'sfida' ? 'sfida' : 'fine', reveal: num(c.rivela, 0) ? 1 : 0
   };
 }
@@ -315,9 +315,33 @@ function admin(d, c) {
   const now = Date.now();
   switch (d.op) {
     case 'select': {
-      const sb = battles().find(x => x.id === id);
+      const all = battles(), sb = all.find(x => x.id === id);
       if (!sb || !sb.active) return { ok: false, error: 'non_attiva' };
+      // non si cambia sfida mentre il pubblico sta votando: il QR sparirebbe dallo schermo
+      const cb = all.find(x => x.id === String(c.sfida_corrente));
+      if (cb && cb.id !== id && cb.status === 'aperta') return { ok: false, error: 'aperta' };
       setCfg('sfida_corrente', id); return { ok: true };
+    }
+    case 'live': {
+      // tasto "Sfida sullo schermo": acceso = la sfida in corso è sul ledwall, spento = schermata d'attesa
+      const on = !!num(d.on, 0), all = battles(), cb = all.find(x => x.id === String(c.sfida_corrente));
+      if (on && (!cb || !cb.active)) return { ok: false, error: 'non_attiva' };
+      if (!on && cb && cb.status === 'aperta') return { ok: false, error: 'aperta' };
+      setCfg('attesa', on ? 0 : 1);
+      return { ok: true };
+    }
+    case 'cancel': {
+      // annulla la votazione: via i voti del pubblico di questo giro, la sfida torna in presentazione sullo schermo
+      const xb = battles().find(x => x.id === id);
+      if (!xb || !xb.active) return { ok: false, error: 'sfida' };
+      if (xb.status === 'proclamata') return { ok: false, error: 'proclamata' };
+      const props = PROPS.getProperties();
+      Object.keys(props).forEach(k => { if (k.indexOf('V|' + id + '|') === 0) PROPS.deleteProperty(k); });
+      PROPS.setProperty('r_' + id, String(Date.now()));
+      setCell(id, COL.stato, 'attesa'); setCell(id, COL.chiude, '');
+      syncVotes();
+      setCfg('sfida_corrente', id); setCfg('attesa', 0);
+      return { ok: true };
     }
     case 'active': {
       const all = battles(), ab = all.find(x => x.id === id);
@@ -327,7 +351,7 @@ function admin(d, c) {
       if (on && all.filter(x => x.active).length >= MAX_ACTIVE) return { ok: false, error: 'max_attive' };
       if (!on && ab.status === 'aperta') return { ok: false, error: 'aperta' };
       ensureActiveCol(); setCell(id, COL.attiva, on ? 1 : 0);
-      if (!on && String(c.sfida_corrente) === id) { const rest = battles().filter(x => x.active); setCfg('sfida_corrente', rest.length ? rest[0].id : ''); }
+      if (!on && String(c.sfida_corrente) === id) { const rest = battles().filter(x => x.active); setCfg('sfida_corrente', rest.length ? rest[0].id : ''); setCfg('attesa', 1); }
       if (on && !battles().some(x => x.active && x.id === String(c.sfida_corrente))) setCfg('sfida_corrente', id);
       return { ok: true };
     }
@@ -374,6 +398,8 @@ function admin(d, c) {
       sh('Sfide').getRange(r, COL.stato).setValue('proclamata');
       sh('Sfide').getRange(r, COL.chiude, 1, 3).setValues([['', side, JSON.stringify(d.result || {}).slice(0, 2000)]]);
       setCfg('sfida_corrente', id);
+      // proclamazione dopo ogni sfida: il vincitore deve vedersi, quindi la sfida va sullo schermo
+      if (String(c.proclamazione || 'fine') === 'sfida') setCfg('attesa', 0);
       syncVotes();
       return { ok: true };
     }
@@ -416,8 +442,10 @@ function admin(d, c) {
       return { ok: true };
     }
     case 'delBattle': {
+      const db = battles().find(x => x.id === id);
+      if (db && db.status === 'aperta') return { ok: false, error: 'aperta' };
       const r = battleRow(id); if (r > 0) sh('Sfide').deleteRow(r);
-      if (String(c.sfida_corrente) === id) { const rest = battles().filter(x => x.active); setCfg('sfida_corrente', rest.length ? rest[0].id : ''); }
+      if (String(c.sfida_corrente) === id) { const rest = battles().filter(x => x.active); setCfg('sfida_corrente', rest.length ? rest[0].id : ''); setCfg('attesa', 1); }
       return { ok: true };
     }
     case 'config': {
@@ -428,7 +456,11 @@ function admin(d, c) {
       if (d.screenW != null) setCfg('schermo_w', Math.min(16000, Math.max(0, Math.round(num(d.screenW, 0)))));
       if (d.showCount != null) setCfg('mostra_voti', d.showCount ? 1 : 0);
       if (d.showStats != null) setCfg('mostra_esito', d.showStats ? 1 : 0);
-      if (d.wait != null) setCfg('attesa', d.wait ? 1 : 0);
+      if (d.wait != null) {
+        const cb = d.wait ? battles().find(x => x.id === String(c.sfida_corrente)) : null;
+        if (cb && cb.status === 'aperta') return { ok: false, error: 'aperta' };
+        setCfg('attesa', d.wait ? 1 : 0);
+      }
       if (d.waitL1 != null) setCfg('attesa_riga1', String(d.waitL1).slice(0, 120));
       if (d.mode === 'fine' || d.mode === 'sfida') setCfg('proclamazione', d.mode);
       if (d.reveal != null) { setCfg('rivela', d.reveal ? 1 : 0); if (d.reveal) setCfg('attesa', 0); }
