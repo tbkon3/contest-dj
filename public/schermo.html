@@ -322,7 +322,7 @@ function renderWait(s){
 function render(s){
   if(!s)return;cur.state=s;
   if(!fromUrl&&s.screen&&(s.screen.w!==scr.w||s.screen.h!==scr.h)){scr={w:s.screen.w||0,h:s.screen.h||0};fit()}
-  const showCount=!s.screen||s.screen.count!==0;stage.classList.toggle('nocount',!showCount);stage.classList.toggle('nostats',!!s.screen&&s.screen.stats===0);
+  const showCount=!!s.screen&&s.screen.count===1;stage.classList.toggle('nocount',!showCount);stage.classList.toggle('nostats',!(s.screen&&s.screen.stats===1));
   const waiting=!!s.screen&&s.screen.wait===1;stage.classList.toggle('waiting',waiting);
   if(waiting)renderWait(s);else waitKey='';
   const b=s.battle;cur.b=b;

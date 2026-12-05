@@ -247,8 +247,8 @@ function render(){
   const sc=D.config.screen||{w:0,h:0};
   if(!$('sW').dataset.dirty&&document.activeElement!==$('sW')&&document.activeElement!==$('sH')&&document.activeElement!==$('sPre')){
     $('sW').value=sc.w;$('sH').value=sc.h;const k=sc.w+'x'+sc.h;$('sPre').value=[...$('sPre').options].some(o=>o.value===k)?k:'custom'}
-  if(!$('sCount').dataset.saving)$('sCount').checked=sc.count!==0;
-  if(!$('sStats').dataset.saving)$('sStats').checked=sc.stats!==0;
+  if(!$('sCount').dataset.saving)$('sCount').checked=sc.count===1;
+  if(!$('sStats').dataset.saving)$('sStats').checked=sc.stats===1;
   if(!$('sWait').dataset.saving)$('sWait').checked=sc.wait===1;
   for(const [id,k] of [['wL1','l1'],['wL2','l2']])if(document.activeElement!==$(id)&&!$(id).dataset.dirty)$(id).value=sc[k]||'';
   preview(sc);
