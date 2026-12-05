@@ -190,11 +190,19 @@ function vote(d) {
   if (tok.length < 8) return { ok: false, error: 'token' };
   const choice = Number(d.choice);
   if (choice !== 1 && choice !== 2) return { ok: false, error: 'voto' };
-  // Un voto per telefono e per sfida: controllo in cache (veloce, senza lock) sulla chiave sfida+giro+telefono
+  // Un voto per telefono e per sfida: chiave sfida+giro+telefono in cache
   const key = 'v:' + b.id + ':' + b.round + ':' + tok;
   if (CACHE.get(key)) return { ok: false, error: 'gia_votato' };
-  CACHE.put(key, '1', 21600);
-  sh('Voti').appendRow([new Date(), b.id, tok, choice, choice === 1 ? b.dj1 : b.dj2]);
+  // La scrittura nel foglio va in coda: due scritture in parallelo possono sovrascriversi
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); } catch (x) { return { ok: false, error: 'occupato' }; }
+  try {
+    if (CACHE.get(key)) return { ok: false, error: 'gia_votato' };
+    const s = sh('Voti');
+    s.getRange(s.getLastRow() + 1, 1, 1, 5).setValues([[new Date(), b.id, tok, choice, choice === 1 ? b.dj1 : b.dj2]]);
+    SpreadsheetApp.flush();
+    CACHE.put(key, '1', 21600);
+  } finally { lock.releaseLock(); }
   return { ok: true };
 }
 

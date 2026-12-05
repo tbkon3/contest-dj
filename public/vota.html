@@ -80,7 +80,9 @@ function updateForm(){
 async function submit(){
   const b=st.battle;if(!b||!st.choice)return;st.sending=true;st.err='';updateForm();
   try{
-    const r=await CDJ.post({a:'vote',battleId:b.id,token:CDJ.token(),choice:st.choice});
+    let r=await CDJ.post({a:'vote',battleId:b.id,token:CDJ.token(),choice:st.choice});
+    // server occupato da molti voti insieme: un secondo tentativo automatico
+    if(r.error==='occupato'||(r.error&&r.error.indexOf('Exception')>=0)){await new Promise(z=>setTimeout(z,800+Math.random()*1500));r=await CDJ.post({a:'vote',battleId:b.id,token:CDJ.token(),choice:st.choice})}
     if(r.ok||r.error==='gia_votato'){CDJ.store(vkey(b),'1');st.sending=false;render();return}
     if(r.error==='chiusa'){st.battle={...b,status:'chiusa'};st.sending=false;render();return}
     st.err='Voto non registrato, riprova.';
