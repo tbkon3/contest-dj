@@ -33,7 +33,7 @@ input[type=range]{accent-color:var(--lime);padding:0;border:0;background:none}
 .res tr.win td{color:var(--lime);font-weight:800}
 .jgrid{width:100%;border-collapse:collapse}.jgrid td,.jgrid th{padding:8px 6px;border-bottom:1px solid var(--line)}
 .jgrid td input{width:84px;text-align:center}.jgrid th:not(:first-child),.jgrid td:not(:first-child){text-align:center}
-.brow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 76px minmax(0,1fr) 76px auto auto;gap:8px;margin-bottom:8px;align-items:center}
+.brow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 150px minmax(0,1fr) 150px auto auto;gap:8px;margin-bottom:8px;align-items:center}
 .brow select{padding:8px 6px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 label.f{display:block;font-size:14px;color:var(--mut)}label.f input,label.f select{margin-top:4px}
@@ -138,7 +138,7 @@ label.tog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:7
 
   <section class="card">
     <h2>Sfide</h2>
-    <p class="mut small">Per ogni DJ scegli il volto stilizzato della locandina: A ragazzo, B ragazza con coda, C ragazzo, D ragazzo con cappellino.</p>
+    <p class="mut small">Per ogni DJ scegli la foto. Per DJ senza foto ci sono le sagome della locandina: A ragazzo, B ragazza con coda, C ragazzo, D ragazzo con cappellino.</p>
     <div id="bList"></div>
     <div class="brow"><input id="nName" placeholder="Nome sfida" aria-label="Nome nuova sfida"><input id="nA" placeholder="DJ 1" aria-label="DJ 1"><select id="nIa" aria-label="Volto DJ 1"></select><input id="nB" placeholder="DJ 2" aria-label="DJ 2"><select id="nIb" aria-label="Volto DJ 2"></select><button id="nAdd" type="button">Aggiungi</button><span></span></div>
   </section>
@@ -150,7 +150,7 @@ label.tog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:7
 {
 const $=id=>document.getElementById(id);
 const CRIT=['Presenza scenica','Tecnica e creatività nel mixaggio','Metrica e messa a tempo','Scelta musicale'];
-const FACE_OPTS=[['a','A'],['b','B'],['c','C'],['d','D']];
+const FACE_OPTS=[['seba','Foto Seba Beaz'],['diana','Foto Diana'],['alexis','Foto Alexis'],['morell','Foto Morell'],['a','Sagoma A'],['b','Sagoma B'],['c','Sagoma C'],['d','Sagoma D']];
 let PIN='';try{PIN=sessionStorage.getItem('cdj_pin')||''}catch(e){}
 let D=null,busy=false,lastOk=0,gen=0;
 const cur=()=>D&&D.battles.find(b=>b.id===D.config.current)||null;

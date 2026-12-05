@@ -54,7 +54,9 @@ window.CDJ = (() => {
     return '<svg viewBox="0 0 ' + (n + 2 * m) + ' ' + (n + 2 * m) + '" shape-rendering="crispEdges" role="img" aria-label="QR per votare"><rect width="100%" height="100%" fill="#fff"/><path d="' + p + '" fill="#07090a"/></svg>';
   }
   // Volti stilizzati presi dalla locandina
-  const FACES = { a: '/img/dj-a.jpg', b: '/img/dj-b.jpg', c: '/img/dj-c.jpg', d: '/img/dj-d.jpg' };
+  // a-d: silhouette della locandina; gli altri: foto scontornate dei DJ
+  const FACES = { a: '/img/dj-a.jpg', b: '/img/dj-b.jpg', c: '/img/dj-c.jpg', d: '/img/dj-d.jpg',
+    diana: '/img/dj-diana.png', seba: '/img/dj-seba.png', morell: '/img/dj-morell.png', alexis: '/img/dj-alexis.png' };
   const face = (k, side) => FACES[String(k || '').toLowerCase()] || (side === 2 ? FACES.b : FACES.a);
   // Orologio del server: offset = ora server - ora locale
   let offset = 0;
