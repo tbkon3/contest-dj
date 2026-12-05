@@ -58,26 +58,62 @@ function countVotes(id) {
   return sh('Voti').getDataRange().getValues().slice(1).filter(r => String(r[1]) === id).length;
 }
 
+function weight(c) {
+  const w = Number(c.peso_giuria);
+  return isNaN(w) ? 70 : Math.min(100, Math.max(0, w));
+}
+
+function juryPinOk(pin, c) {
+  return String(pin) === String(c.pin_giuria) || String(pin) === String(c.pin);
+}
+
+function juryRows() {
+  return table('Giuria').map(r => ({
+    b: String(r.sfida), juror: String(r.giurato),
+    a: [r.dj1_presenza, r.dj1_tecnica, r.dj1_metrica, r.dj1_scelta].map(Number),
+    bb: [r.dj2_presenza, r.dj2_tecnica, r.dj2_metrica, r.dj2_scelta].map(Number)
+  }));
+}
+
+function saveJury(id, juror, a, bb) {
+  a = (a || []).map(Number); bb = (bb || []).map(Number); juror = String(juror || '').trim().slice(0, 60);
+  const okv = x => x.length === 4 && x.every(v => v >= 1 && v <= 10);
+  if (!juror || !okv(a) || !okv(bb)) return { ok: false, error: 'dati' };
+  if (!battles().some(b => b.id === id)) return { ok: false, error: 'sfida' };
+  const row = [new Date(), id, juror].concat(a, bb);
+  const s = sh('Giuria'), v = s.getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) {
+    if (String(v[i][1]) === id && String(v[i][2]).toLowerCase() === juror.toLowerCase()) {
+      s.getRange(i + 1, 1, 1, row.length).setValues([row]); return { ok: true };
+    }
+  }
+  s.appendRow(row); return { ok: true };
+}
+
 function doGet(e) {
   const p = e.parameter || {};
   try {
     if (!p.a || p.a === 'state') {
       const c = cfg(), b = battles().find(x => x.id === String(c.sfida_corrente)) || null;
-      return out({ ok: true, battle: b, count: b ? countVotes(b.id) : 0, max: Number(c.voto_max) || 5 });
+      return out({ ok: true, battle: b, count: b ? countVotes(b.id) : 0 });
+    }
+    if (p.a === 'jstate') {
+      const c = cfg();
+      if (!juryPinOk(p.pin, c)) return out({ ok: false, error: 'pin' });
+      const b = battles().find(x => x.id === String(c.sfida_corrente)) || null;
+      const name = String(p.juror || '').toLowerCase();
+      const mine = b && name ? juryRows().find(j => j.b === b.id && j.juror.toLowerCase() === name) || null : null;
+      return out({ ok: true, battle: b, mine: mine });
     }
     if (p.a === 'admin') {
       const c = cfg();
       if (String(p.pin) !== String(c.pin)) return out({ ok: false, error: 'pin' });
       return out({
         ok: true,
-        config: { juryWeight: Number(c.peso_giuria) || 70, scaleMax: Number(c.voto_max) || 5, current: String(c.sfida_corrente || '') },
+        config: { juryWeight: weight(c), juryPin: String(c.pin_giuria || ''), current: String(c.sfida_corrente || '') },
         battles: battles(),
-        votes: table('Voti').map(r => ({ b: String(r.sfida), g: String(r.venuto_per), v1: Number(r.voto_dj1) || 0, v2: Number(r.voto_dj2) || 0 })),
-        jury: table('Giuria').map(r => ({
-          b: String(r.sfida), juror: String(r.giurato),
-          a: [r.dj1_presenza, r.dj1_tecnica, r.dj1_metrica, r.dj1_scelta].map(Number),
-          bb: [r.dj2_presenza, r.dj2_tecnica, r.dj2_metrica, r.dj2_scelta].map(Number)
-        }))
+        votes: table('Voti').map(r => ({ b: String(r.sfida), c: Number(r.scelta) || 0 })),
+        jury: juryRows()
       });
     }
     return out({ ok: false, error: 'azione' });
@@ -94,6 +130,10 @@ function doPost(e) {
   try {
     if (d.a === 'vote') return out(vote(d));
     const c = cfg();
+    if (d.a === 'jury') {
+      if (!juryPinOk(d.pin, c)) return out({ ok: false, error: 'pin' });
+      return out(saveJury(String(c.sfida_corrente), d.juror, d.a1, d.b1));
+    }
     if (String(d.pin) !== String(c.pin)) return out({ ok: false, error: 'pin' });
     return out(admin(d));
   } catch (err) {
@@ -108,14 +148,11 @@ function vote(d) {
   if (!b || b.status !== 'aperta') return { ok: false, error: 'chiusa' };
   const tok = String(d.token || '').slice(0, 64);
   if (tok.length < 8) return { ok: false, error: 'token' };
-  const max = Number(cfg().voto_max) || 5;
-  const v1 = Number(d.v1), v2 = Number(d.v2);
-  if (!(v1 >= 1 && v1 <= max && v2 >= 1 && v2 <= max)) return { ok: false, error: 'voto' };
-  const allowed = [b.dj1, b.dj2, 'altro', 'nessuno'];
-  const g = allowed.indexOf(String(d.group)) >= 0 ? String(d.group) : 'nessuno';
+  const choice = Number(d.choice);
+  if (choice !== 1 && choice !== 2) return { ok: false, error: 'voto' };
   const dup = sh('Voti').getDataRange().getValues().some(r => String(r[1]) === b.id && String(r[2]) === tok);
   if (dup) return { ok: false, error: 'gia_votato' };
-  sh('Voti').appendRow([new Date(), b.id, tok, g, v1, v2]);
+  sh('Voti').appendRow([new Date(), b.id, tok, choice, choice === 1 ? b.dj1 : b.dj2]);
   return { ok: true };
 }
 
@@ -134,18 +171,8 @@ function admin(d) {
       for (let i = v.length - 1; i >= 1; i--) if (String(v[i][1]) === id) s.deleteRow(i + 1);
       setStatus(id, 'attesa'); return { ok: true };
     }
-    case 'jury': {
-      const a = (d.a || []).map(Number), bb = (d.b || []).map(Number), juror = String(d.juror || '').slice(0, 60);
-      if (!juror || a.length !== 4 || bb.length !== 4) return { ok: false, error: 'dati' };
-      const row = [new Date(), id, juror].concat(a, bb);
-      const s = sh('Giuria'), v = s.getDataRange().getValues();
-      for (let i = 1; i < v.length; i++) {
-        if (String(v[i][1]) === id && String(v[i][2]).toLowerCase() === juror.toLowerCase()) {
-          s.getRange(i + 1, 1, 1, row.length).setValues([row]); return { ok: true };
-        }
-      }
-      s.appendRow(row); return { ok: true };
-    }
+    case 'jury':
+      return saveJury(id, d.juror, d.a1, d.b1);
     case 'delJury': {
       const s = sh('Giuria'), v = s.getDataRange().getValues();
       for (let i = v.length - 1; i >= 1; i--) if (String(v[i][1]) === id && String(v[i][2]) === String(d.juror)) s.deleteRow(i + 1);
@@ -162,10 +189,12 @@ function admin(d) {
     case 'delBattle': {
       const r = battleRow(id); if (r > 0) sh('Sfide').deleteRow(r); return { ok: true };
     }
-    case 'config':
-      setCfg('peso_giuria', Math.min(100, Math.max(0, Number(d.juryWeight) || 70)));
-      setCfg('voto_max', Math.min(10, Math.max(2, Number(d.scaleMax) || 5)));
+    case 'config': {
+      const w = Number(d.juryWeight);
+      if (isNaN(w)) return { ok: false, error: 'dati' };
+      setCfg('peso_giuria', Math.min(100, Math.max(0, Math.round(w))));
       return { ok: true };
+    }
   }
   return { ok: false, error: 'op' };
 }

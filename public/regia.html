@@ -16,6 +16,8 @@ main{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px) 6
 .vs{font-family:Anton,Impact,sans-serif;font-size:clamp(28px,5vw,48px);line-height:1.1}.vs b{color:var(--lime);font-weight:400;margin:0 .3em}
 .count{text-align:right}.count .big{font-size:clamp(44px,8vw,80px);color:var(--lime)}
 .note{margin-top:10px;font-size:14px;color:var(--mut)}
+.wbox{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.wlab{display:flex;justify-content:space-between;font-size:15px;margin-bottom:4px}.wlab b{color:var(--lime);font-size:20px}
+input[type=range]{accent-color:var(--lime);padding:0;border:0;background:none}
 .jgrid,.res{width:100%;border-collapse:collapse}
 .jgrid th,.jgrid td,.res th,.res td{padding:9px 6px;border-bottom:1px solid var(--line)}
 .jgrid td input{width:84px;text-align:center}.jgrid th:not(:first-child),.jgrid td:not(:first-child){text-align:center}
@@ -42,7 +44,7 @@ label.f{display:block;font-size:14px;color:var(--mut)}label.f input{margin-top:4
 <main id="app" hidden>
   <div class="top">
     <h1>New Contest DJ <span>· Regia</span></h1>
-    <div class="row"><a href="/schermo" target="_blank" rel="noopener"><button type="button">Apri schermo</button></a><a href="/vota" target="_blank" rel="noopener"><button type="button">Pagina voto</button></a></div>
+    <div class="row"><a href="/schermo" target="_blank" rel="noopener"><button type="button">Apri schermo</button></a><a href="/vota" target="_blank" rel="noopener"><button type="button">Pagina voto</button></a><a href="/giuria" target="_blank" rel="noopener"><button type="button">Pagina giuria</button></a></div>
   </div>
 
   <section class="card">
@@ -55,17 +57,24 @@ label.f{display:block;font-size:14px;color:var(--mut)}label.f input{margin-top:4
     </div>
     <div class="live">
       <div><div class="vs" id="liveVs"></div><span class="pill" id="liveState"></span></div>
-      <div class="count"><div class="big" id="liveCount">0</div><div class="mut small">voti del pubblico</div></div>
+      <div class="count"><div class="big" id="liveCount">0</div><div class="mut small">voti del pubblico</div><div class="small" id="liveSplit"></div></div>
+    </div>
+    <div class="wbox">
+      <label for="cW" class="wlab"><span>Giuria <b id="wJ">70%</b></span><span>Pubblico <b id="wP">30%</b></span></label>
+      <div class="row"><input id="cW" type="range" min="0" max="100" step="5" style="flex:1;min-height:44px"><button id="cSave" type="button">Salva pesi</button></div>
+      <span id="cMsg" class="mut small"></span>
     </div>
     <p class="note" id="note"></p>
   </section>
 
   <section class="card">
-    <h2>Voto giuria</h2>
+    <h2>Giuria</h2>
+    <p class="mut small" id="jInfo"></p>
+    <div style="overflow-x:auto"><table class="res" style="margin-bottom:18px"><thead><tr><th>Giurato</th><th id="jhA">DJ 1</th><th id="jhB">DJ 2</th><th></th></tr></thead><tbody id="jTab"></tbody></table></div>
+    <p class="small" style="font-weight:700;margin:0 0 8px">Inserisci o correggi un voto da qui</p>
     <input id="juror" placeholder="Nome del giurato" style="max-width:320px" aria-label="Nome del giurato">
     <div style="overflow-x:auto"><table class="jgrid"><thead><tr><th style="text-align:left">Criterio (1–10)</th><th id="jA">DJ 1</th><th id="jB">DJ 2</th></tr></thead><tbody id="jBody"></tbody></table></div>
     <div class="row" style="margin-top:14px"><button id="jSave" class="go" type="button">Salva voto</button><span id="jMsg" class="mut small"></span></div>
-    <div class="chips" id="jList"></div>
   </section>
 
   <section class="card">
@@ -78,12 +87,6 @@ label.f{display:block;font-size:14px;color:var(--mut)}label.f input{margin-top:4
     <h2>Sfide</h2>
     <div id="bList"></div>
     <div class="brow"><input id="nName" placeholder="Nome sfida" aria-label="Nome nuova sfida"><input id="nA" placeholder="DJ 1" aria-label="DJ 1"><input id="nB" placeholder="DJ 2" aria-label="DJ 2"><button id="nAdd" type="button">Aggiungi</button><span></span></div>
-    <h2 style="margin-top:22px;font-size:22px">Impostazioni</h2>
-    <div class="grid2">
-      <label class="f">Peso giuria (%)<input id="cW" type="number" min="0" max="100"></label>
-      <label class="f">Voto massimo del pubblico<input id="cMax" type="number" min="2" max="10"></label>
-    </div>
-    <div class="row" style="margin-top:12px"><button id="cSave" type="button">Salva impostazioni</button><span id="cMsg" class="mut small"></span></div>
   </section>
 </main>
 
@@ -121,17 +124,21 @@ function render(){
   const vs=$('liveVs');vs.textContent='';if(b){vs.append(b.dj1);vs.append(el('b','VS'));vs.append(b.dj2)}
   const st=b?b.status:'attesa';$('liveState').textContent=st==='aperta'?'Votazione aperta':st==='chiusa'?'Votazione chiusa':'Non ancora aperta';$('liveState').className='pill '+st;
   $('liveCount').textContent=b?String(D.votes.filter(v=>v.b===b.id).length):'0';
+  if(b){const n1=D.votes.filter(v=>v.b===b.id&&v.c===1).length,n2=D.votes.filter(v=>v.b===b.id&&v.c===2).length;$('liveSplit').textContent=b.dj1+' '+n1+' · '+b.dj2+' '+n2}else $('liveSplit').textContent='';
   $('bOpen').disabled=!b||st==='aperta';$('bClose').disabled=!b||st!=='aperta';$('bReset').disabled=!b;
   if(!busy)$('note').textContent='Aggiornato alle '+new Date(lastOk).toLocaleTimeString('it-IT')+' · si aggiorna ogni 4 secondi';
 
   $('jA').textContent=b?b.dj1:'DJ 1';$('jB').textContent=b?b.dj2:'DJ 2';
-  const jl=$('jList');jl.innerHTML='';
-  for(const j of D.jury.filter(j=>b&&j.b===b.id)){
-    const c=el('span');c.className='chip';
-    c.append(el('span',j.juror+': '+CDJ.fmt(CDJ.avg(j.a.filter(x=>x>0)))+' / '+CDJ.fmt(CDJ.avg(j.bb.filter(x=>x>0)))));
+  $('jhA').textContent=b?b.dj1:'DJ 1';$('jhB').textContent=b?b.dj2:'DJ 2';
+  $('jInfo').textContent='I giurati votano dal telefono su '+location.origin+'/giuria con il PIN giuria '+(D.config.juryPin||'(vedi foglio Config)')+'. Votano sempre la sfida selezionata qui sopra.';
+  const jt=$('jTab'),mine=D.jury.filter(j=>b&&j.b===b.id);jt.innerHTML='';
+  if(!mine.length){const tr=el('tr'),td=el('td','Nessun voto della giuria per questa sfida');td.colSpan=4;td.className='mut';tr.append(td);jt.append(tr)}
+  for(const j of mine){
+    const tr=el('tr');tr.append(el('td',j.juror),el('td',CDJ.fmt(CDJ.avg(j.a.filter(x=>x>0)))),el('td',CDJ.fmt(CDJ.avg(j.bb.filter(x=>x>0)))));
+    const td=el('td');td.style.whiteSpace='nowrap';
     const e=el('button','Modifica');e.type='button';e.onclick=()=>{$('juror').value=j.juror;CRIT.forEach((_,i)=>{$('ja'+i).value=j.a[i]||'';$('jb'+i).value=j.bb[i]||''})};
-    const d=el('button','Elimina');d.type='button';d.onclick=()=>{if(d.dataset.c)act('delJury',{id:b.id,juror:j.juror});else{d.dataset.c=1;d.textContent='Conferma'}};
-    c.append(e,d);jl.append(c)}
+    const d=el('button','Elimina');d.type='button';d.style.marginLeft='6px';d.onclick=()=>{if(d.dataset.c)act('delJury',{id:b.id,juror:j.juror});else{d.dataset.c=1;d.textContent='Conferma'}};
+    td.append(e,d);tr.append(td);jt.append(tr)}
 
   const rb=$('res');rb.innerHTML='';
   for(const x of D.battles){
@@ -139,11 +146,11 @@ function render(){
     const win=A.F!=null&&B.F!=null&&A.F!==B.F?(A.F>B.F?'a':'b'):null;
     [['a',x.dj1,A],['b',x.dj2,B]].forEach(([s,dj,R],i)=>{
       const tr=el('tr');if(win===s)tr.className='win';
-      const pub=R.p10==null?'–':CDJ.fmt(R.p10)+(R.plain10!=null&&Math.abs(R.plain10-R.p10)>0.005?' (semplice '+CDJ.fmt(R.plain10)+')':'');
+      const pub=R.p10==null?'–':Math.round(R.P.pct)+'% · '+CDJ.fmt(R.p10);
       for(const v of [i?'':x.name,dj+(win===s?' ✓':''),CDJ.fmt(R.J),pub,String(R.P.n),CDJ.fmt(R.F)])tr.append(el('td',v));
       rb.append(tr)})}
   const w=D.config.juryWeight;
-  $('resNote').textContent='Punteggi in decimi. Giuria: media dei 4 criteri e dei giurati. Pubblico: media per gruppo ("per chi sei venuto") riportata su 10, tra parentesi la media semplice se diversa. Finale: giuria '+w+'% + pubblico '+(100-w)+'%.';
+  $('resNote').textContent='Punteggi in decimi. Giuria: media dei 4 criteri di tutti i giurati. Pubblico: quota di voti ricevuti (60% dei voti = 6,00). Finale: giuria '+w+'% + pubblico '+(100-w)+'%.';
 
   const bl=$('bList');
   if(bl.dataset.k!==key&&!bl.contains(document.activeElement)){bl.innerHTML='';
@@ -153,7 +160,7 @@ function render(){
       const d=el('button','Elimina');d.type='button';d.onclick=()=>{if(d.dataset.c)act('delBattle',{id:x.id});else{d.dataset.c=1;d.textContent='Conferma'}};
       r.append(...ins,sv,d);bl.append(r)}
     bl.dataset.k=key}
-  for(const [id,v] of [['cW',D.config.juryWeight],['cMax',D.config.scaleMax]])if(document.activeElement!==$(id)&&!$(id).dataset.dirty)$(id).value=v;
+  if(document.activeElement!==$('cW')&&!$('cW').dataset.dirty){$('cW').value=D.config.juryWeight;showW()}
 }
 
 const tb=$('jBody');
@@ -173,14 +180,15 @@ $('jSave').onclick=async()=>{
   const rd=s=>CRIT.map((_,i)=>{const v=parseFloat($('j'+s+i).value);return v>=1&&v<=10?v:0});
   const a=rd('a'),bb=rd('b');if(a.includes(0)||bb.includes(0)){$('jMsg').textContent='Servono tutti i voti da 1 a 10.';return}
   $('jSave').disabled=true;$('jMsg').textContent='Salvo…';
-  const r=await act('jury',{id:b.id,juror,a,b:bb});
+  const r=await act('jury',{id:b.id,juror,a1:a,b1:bb});
   $('jSave').disabled=false;
   if(r&&r.ok){$('jMsg').textContent='Salvato per '+juror+'.';CRIT.forEach((_,i)=>{$('ja'+i).value='';$('jb'+i).value=''})}else $('jMsg').textContent='Non salvato, riprova.';
 };
 $('nAdd').onclick=async()=>{const n=$('nName').value.trim(),a=$('nA').value.trim(),b=$('nB').value.trim();if(!n||!a||!b)return;
   const r=await act('battle',{name:n,dj1:a,dj2:b});if(r&&r.ok){$('nName').value=$('nA').value=$('nB').value=''}};
-for(const id of ['cW','cMax'])$(id).oninput=e=>{e.target.dataset.dirty=1};
-$('cSave').onclick=async()=>{const r=await act('config',{juryWeight:+$('cW').value,scaleMax:+$('cMax').value});if(r&&r.ok){delete $('cW').dataset.dirty;delete $('cMax').dataset.dirty;$('cMsg').textContent='Salvate.'}};
+function showW(){const w=+$('cW').value;$('wJ').textContent=w+'%';$('wP').textContent=(100-w)+'%'}
+$('cW').oninput=()=>{$('cW').dataset.dirty=1;showW();$('cMsg').textContent='Non ancora salvato'};
+$('cSave').onclick=async()=>{const r=await act('config',{juryWeight:+$('cW').value});if(r&&r.ok){delete $('cW').dataset.dirty;$('cMsg').textContent='Pesi salvati.'}};
 
 if(!CDJ.API){gate('Sistema non configurato: manca l\'indirizzo dell\'App web in config.js')}
 else if(!PIN)gate();

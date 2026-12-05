@@ -25,17 +25,14 @@ window.CDJ = (() => {
   }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
-  // Voto del pubblico: media per gruppo ("per chi sei venuto"), poi media tra i gruppi
+  // Voto del pubblico: quota di preferenze ricevute, riportata in decimi (60% dei voti = 6,0)
   function publicScore(votes, battleId, side) {
-    const groups = {}, all = [];
+    let tot = 0, mine = 0;
     for (const v of votes) {
-      if (v.b !== battleId) continue;
-      const x = side === 'a' ? v.v1 : v.v2;
-      if (!(x > 0)) continue;
-      const g = norm(v.g) || 'nessuno';
-      (groups[g] = groups[g] || []).push(x); all.push(x);
+      if (v.b !== battleId || (v.c !== 1 && v.c !== 2)) continue;
+      tot++; if (v.c === (side === 'a' ? 1 : 2)) mine++;
     }
-    return { grouped: avg(Object.values(groups).map(avg)), plain: avg(all), n: all.length };
+    return { n: mine, tot, pct: tot ? mine / tot * 100 : null, p10: tot ? mine / tot * 10 : null };
   }
   function juryScore(jury, battleId, side) {
     const vals = [];
@@ -43,12 +40,12 @@ window.CDJ = (() => {
     return avg(vals);
   }
   function finalScore(data, b, side) {
-    const w = Math.min(100, Math.max(0, data.config.juryWeight)) / 100, max = data.config.scaleMax || 5;
-    const J = juryScore(data.jury, b.id, side), P = publicScore(data.votes, b.id, side);
-    const p10 = P.grouped == null ? null : P.grouped / max * 10;
+    const w = Math.min(100, Math.max(0, data.config.juryWeight)) / 100;
+    const J = juryScore(data.jury, b.id, side), P = publicScore(data.votes, b.id, side), p10 = P.p10;
     let F = null;
-    if (J != null && p10 != null) F = J * w + p10 * (1 - w); else if (J != null) F = J; else if (p10 != null) F = p10;
-    return { J, P, p10, plain10: P.plain == null ? null : P.plain / max * 10, F };
+    if (w === 1) F = J; else if (w === 0) F = p10;
+    else if (J != null && p10 != null) F = J * w + p10 * (1 - w); else if (J != null) F = J; else if (p10 != null) F = p10;
+    return { J, P, p10, F };
   }
   function qrSvg(text) {
     const q = qrcode(0, 'M'); q.addData(text); q.make();

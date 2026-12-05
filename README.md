@@ -4,7 +4,8 @@ Sito statico (Vercel) + Google Sheet come database tramite Google Apps Script.
 
 - `/vota` — pagina del pubblico (QR sullo schermo)
 - `/schermo` — da proiettare: nomi dei DJ, QR, contatore voti
-- `/regia` — admin con PIN: apri/chiudi votazione, voti giuria, risultati
+- `/giuria` — pagina per ogni giurato (nome + PIN giuria), vota la sfida in corso
+- `/regia` — admin con PIN: apri/chiudi votazione, pesi giuria/pubblico, voti giuria, risultati
 
 ## Setup
 1. Nel Google Sheet: Estensioni → Apps Script, incolla `apps-script/Code.gs`, salva.
@@ -12,4 +13,4 @@ Sito statico (Vercel) + Google Sheet come database tramite Google Apps Script.
 3. Metti l'URL in `public/config.js`.
 4. Su Vercel importa il repository (nessun build, nessuna variabile).
 
-Il PIN della regia e i pesi stanno nella scheda `Config` del foglio.
+I PIN (regia e giuria) e il peso stanno nella scheda `Config` del foglio.

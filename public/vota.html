@@ -11,12 +11,11 @@
 main{max-width:520px;margin:0 auto;padding:22px 16px 40px;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#2b3a00 0%,transparent 60%)}
 .brand{font-size:40px;color:var(--lime);text-align:center}
 .bname{text-align:center;font-weight:700;letter-spacing:.04em;margin:4px 0 22px}
-.q{font-weight:700;font-size:18px;margin:18px 0 10px}
-.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.dj{font-family:Anton,Impact,sans-serif;font-size:32px;margin:22px 0 10px}
-.stars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.stars button{font-size:22px;min-height:56px;padding:0}
-#send{width:100%;margin-top:28px;min-height:60px;font-size:20px}
+.q{font-weight:700;font-size:18px;margin:8px 0 14px;text-align:center}
+.pick{display:grid;gap:12px}
+.pick button{min-height:110px;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:40px;border-radius:18px;line-height:1.05;padding:10px}
+.or{text-align:center;font-family:Anton,Impact,sans-serif;color:var(--lime);font-size:26px}
+#send{width:100%;margin-top:24px;min-height:60px;font-size:20px}
 .msg{text-align:center;padding:40px 10px}.msg .big{font-size:44px;color:var(--lime);margin-bottom:10px}
 .hint{text-align:center;font-size:14px;color:var(--mut);margin-top:10px}
 </style>
@@ -32,7 +31,7 @@ main{max-width:520px;margin:0 auto;padding:22px 16px 40px;min-height:100vh;backg
 <script>
 {
 const view=document.getElementById('view');
-const st={battle:null,max:5,group:null,v1:0,v2:0,sending:false,err:''};
+const st={battle:null,choice:0,sending:false,err:''};
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 
 function msg(title,sub){view.innerHTML='';const d=el('div','msg');d.append(el('div','big',title));if(sub)d.append(el('p','mut',sub));view.append(d)}
@@ -45,39 +44,34 @@ function render(){
   if(CDJ.store('voted_'+b.id))return msg('Grazie!','Il tuo voto per questa sfida è registrato.');
   if(b.status!=='aperta')return msg('Votazione chiusa','Tieni aperta questa pagina per la prossima sfida.');
   if(view.dataset.form===b.id){updateForm();return}
-  view.innerHTML='';view.dataset.form=b.id;st.group=null;st.v1=0;st.v2=0;
-  view.append(el('div','q','Sei venuto per uno dei DJ in gara?'));
-  const chips=el('div','chips');
-  for(const [val,label] of [[b.dj1,b.dj1],[b.dj2,b.dj2],['altro','Un altro DJ'],['nessuno','Nessuno']]){
-    const bt=el('button',null,label);bt.type='button';bt.dataset.g=val;bt.onclick=()=>{st.group=val;updateForm()};chips.append(bt)}
-  view.append(chips);
-  for(const [side,name] of [['v1',b.dj1],['v2',b.dj2]]){
-    view.append(el('div','dj',name));
-    const s=el('div','stars');
-    for(let i=1;i<=st.max;i++){const bt=el('button',null,String(i));bt.type='button';bt.dataset.s=side;bt.dataset.v=i;bt.setAttribute('aria-label',name+' voto '+i);bt.onclick=()=>{st[side]=i;updateForm()};s.append(bt)}
-    view.append(s)}
+  view.innerHTML='';view.dataset.form=b.id;st.choice=0;
+  view.append(el('div','q','Chi ti è piaciuto di più?'));
+  const pk=el('div','pick');
+  [[1,b.dj1],[2,b.dj2]].forEach(([c,name],i)=>{
+    if(i)pk.append(el('div','or','VS'));
+    const bt=el('button',null,name);bt.type='button';bt.dataset.c=c;bt.onclick=()=>{st.choice=c;updateForm()};pk.append(bt)});
+  view.append(pk);
   const send=el('button','go','Invia il voto');send.id='send';send.type='button';send.onclick=submit;view.append(send);
   const h=el('p','hint');h.id='hint';view.append(h);
   updateForm();
 }
 function updateForm(){
-  view.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on',x.dataset.g===st.group));
-  view.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',+x.dataset.v<=st[x.dataset.s]));
-  const ok=st.group&&st.v1&&st.v2&&!st.sending;const s=document.getElementById('send');if(s){s.disabled=!ok;s.textContent=st.sending?'Invio…':'Invia il voto'}
-  const h=document.getElementById('hint');if(h)h.textContent=st.err||(!st.group?'Scegli per chi sei venuto':(!st.v1||!st.v2)?'Dai un voto a entrambi i DJ':'');
+  view.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',+x.dataset.c===st.choice));
+  const s=document.getElementById('send');if(s){s.disabled=!st.choice||st.sending;s.textContent=st.sending?'Invio…':'Invia il voto'}
+  const h=document.getElementById('hint');if(h)h.textContent=st.err||(st.choice?'Un solo voto per telefono':'Tocca il nome del DJ');
 }
 async function submit(){
-  const b=st.battle;if(!b)return;st.sending=true;st.err='';updateForm();
+  const b=st.battle;if(!b||!st.choice)return;st.sending=true;st.err='';updateForm();
   try{
-    const r=await CDJ.post({a:'vote',battleId:b.id,token:CDJ.token(),group:st.group,v1:st.v1,v2:st.v2});
+    const r=await CDJ.post({a:'vote',battleId:b.id,token:CDJ.token(),choice:st.choice});
     if(r.ok||r.error==='gia_votato'){CDJ.store('voted_'+b.id,'1');st.sending=false;render();return}
-    st.err=r.error==='chiusa'?'La votazione è appena stata chiusa.':'Voto non registrato, riprova.';
     if(r.error==='chiusa'){st.battle={...b,status:'chiusa'};st.sending=false;render();return}
+    st.err='Voto non registrato, riprova.';
   }catch(e){st.err='Connessione assente, riprova.'}
   st.sending=false;updateForm();
 }
 async function load(){
-  try{const r=await CDJ.get({a:'state'});if(r.ok){st.max=r.max||5;
+  try{const r=await CDJ.get({a:'state'});if(r.ok){
     const changed=!st.battle||!r.battle||st.battle.id!==r.battle?.id||st.battle.status!==r.battle?.status;
     st.battle=r.battle;if(changed&&!st.sending){delete view.dataset.form;render()}}}
   catch(e){if(!st.battle)msg('Nessuna connessione','Controlla la rete: la pagina riprova da sola.')}
