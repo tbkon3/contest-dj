@@ -75,7 +75,7 @@ function countVotes(id) {
 
 function weight(c) { return Math.min(100, Math.max(0, num(c.peso_giuria, 70))); }
 
-function screenCfg(c) { return { w: num(c.schermo_w, 0), h: num(c.schermo_h, 0) }; }
+function screenCfg(c) { return { w: num(c.schermo_w, 0), h: num(c.schermo_h, 0), count: num(c.mostra_voti, 1) ? 1 : 0, stats: num(c.mostra_esito, 1) ? 1 : 0 }; }
 
 function juryPinOk(pin, c) {
   return String(pin) === String(c.pin_giuria) || String(pin) === String(c.pin);
@@ -256,6 +256,8 @@ function admin(d, c) {
       if (d.juryWeight != null) setCfg('peso_giuria', Math.min(100, Math.max(0, Math.round(num(d.juryWeight, 70)))));
       if (d.duration != null) setCfg('durata_voto', Math.min(600, Math.max(0, Math.round(num(d.duration, 60)))));
       if (d.screenW != null) setCfg('schermo_w', Math.min(16000, Math.max(0, Math.round(num(d.screenW, 0)))));
+      if (d.showCount != null) setCfg('mostra_voti', d.showCount ? 1 : 0);
+      if (d.showStats != null) setCfg('mostra_esito', d.showStats ? 1 : 0);
       if (d.screenH != null) setCfg('schermo_h', Math.min(8000, Math.max(0, Math.round(num(d.screenH, 0)))));
       return { ok: true };
     }

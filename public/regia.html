@@ -39,6 +39,7 @@ input[type=range]{accent-color:var(--lime);padding:0;border:0;background:none}
 label.f{display:block;font-size:14px;color:var(--mut)}label.f input,label.f select{margin-top:4px}
 .prev{margin-top:14px;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;width:100%}
 .prev iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
+label.tog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:700;cursor:pointer}label.tog input{width:26px;height:26px;min-height:0;accent-color:var(--lime)}
 #gate{max-width:380px;margin:18vh auto 0;text-align:center}#gate input{text-align:center;font-size:24px;letter-spacing:.3em;margin:16px 0}
 @media(max-width:760px){.live{grid-template-columns:1fr 1fr}.live>div:first-child{grid-column:1/-1}.num{text-align:left}.brow{grid-template-columns:1fr 1fr}.brow>*:first-child{grid-column:1/-1}}
 </style>
@@ -118,6 +119,8 @@ label.f{display:block;font-size:14px;color:var(--mut)}label.f input,label.f sele
       <label class="f">Altezza px<input id="sH" type="number" min="0"></label>
     </div>
     <div class="row" style="margin-top:12px"><button id="sSave" class="go" type="button">Salva formato</button><span id="sMsg" class="mut small"></span></div>
+    <label class="tog"><input type="checkbox" id="sCount"> <span>Mostra il numero dei voti sullo schermo</span></label>
+    <label class="tog"><input type="checkbox" id="sStats"> <span>Mostra le statistiche finali nella proclamazione (giuria, pubblico, finale)</span></label>
     <p class="note">Lo schermo si adatta da solo: il contenuto viene scalato per riempire l'uscita senza deformarsi. Dai formati larghi in su usa 3 colonne allineate alle cornici delle TV, con il QR nella TV centrale. Se non conosci la risoluzione scegli "Adatta alla finestra".</p>
     <div class="prev" id="prev"><iframe id="prevF" title="Anteprima schermo" src="about:blank"></iframe></div>
   </section>
@@ -230,6 +233,8 @@ function render(){
   const sc=D.config.screen||{w:0,h:0};
   if(!$('sW').dataset.dirty&&document.activeElement!==$('sW')&&document.activeElement!==$('sH')&&document.activeElement!==$('sPre')){
     $('sW').value=sc.w;$('sH').value=sc.h;const k=sc.w+'x'+sc.h;$('sPre').value=[...$('sPre').options].some(o=>o.value===k)?k:'custom'}
+  if(document.activeElement!==$('sCount'))$('sCount').checked=sc.count!==0;
+  if(document.activeElement!==$('sStats'))$('sStats').checked=sc.stats!==0;
   preview(sc);
 
   // sfide
@@ -284,6 +289,8 @@ $('nAdd').onclick=async()=>{const n=$('nName').value.trim(),a=$('nA').value.trim
 function showW(){const w=+$('cW').value;$('wJ').textContent=w+'%';$('wP').textContent=(100-w)+'%'}
 $('cW').oninput=()=>{$('cW').dataset.dirty=1;showW();$('cMsg').textContent='Non ancora salvato'};
 $('cSave').onclick=async()=>{const r=await act('config',{juryWeight:+$('cW').value});if(r&&r.ok){delete $('cW').dataset.dirty;$('cMsg').textContent='Pesi salvati.'}};
+$('sCount').onchange=async()=>{const on=$('sCount').checked;$('sMsg').textContent='Salvo…';const r=await act('config',{showCount:on?1:0});if(r&&r.ok)$('sMsg').textContent=on?'Numero dei voti visibile sullo schermo.':'Numero dei voti nascosto sullo schermo.'};
+$('sStats').onchange=async()=>{const on=$('sStats').checked;$('sMsg').textContent='Salvo…';const r=await act('config',{showStats:on?1:0});if(r&&r.ok)$('sMsg').textContent=on?'Statistiche finali visibili.':'Statistiche finali nascoste: al loro posto il titolo del contest.'};
 $('sPre').onchange=()=>{const v=$('sPre').value;if(v!=='custom'){const [w,h]=v.split('x');$('sW').value=w;$('sH').value=h}$('sW').dataset.dirty=1};
 $('sW').oninput=$('sH').oninput=()=>{$('sW').dataset.dirty=1;$('sPre').value='custom'};
 $('sSave').onclick=async()=>{const w=Math.max(0,+$('sW').value||0),h=Math.max(0,+$('sH').value||0);
