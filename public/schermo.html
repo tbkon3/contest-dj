@@ -75,7 +75,7 @@ body.mouse #fs{opacity:.85}
 .panel{position:relative;flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
 .view{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4cqw;opacity:0;visibility:hidden}
 .view.on{opacity:1;visibility:visible}
-.title{height:min(56cqh,48cqw);mix-blend-mode:screen;-webkit-mask:radial-gradient(closest-side,#000 70%,transparent);mask:radial-gradient(closest-side,#000 70%,transparent)}
+.title{height:min(56cqh,48cqw);mix-blend-mode:screen;-webkit-mask:radial-gradient(ellipse 62% 52% at 50% 46%,#000 80%,transparent),linear-gradient(90deg,transparent,#000 2.5%,#000 97.5%,transparent);-webkit-mask-composite:source-in;mask:radial-gradient(ellipse 62% 52% at 50% 46%,#000 80%,transparent),linear-gradient(90deg,transparent,#000 2.5%,#000 97.5%,transparent);mask-composite:intersect}
 .vs{font-size:min(30cqh,22cqw);color:var(--lime);text-shadow:0 0 4cqh rgba(200,255,0,.8)}
 /* voto aperto: QR + timer + conteggio */
 .qr{background:#fff;padding:2cqh;border-radius:2cqh;box-shadow:0 0 0 .8cqh var(--lime),0 0 6cqh rgba(200,255,0,.7);text-align:center;color:#000}
@@ -136,7 +136,7 @@ body.mouse #fs{opacity:.85}
 .score .fin{font-size:1.25em}
 #drum{position:absolute;inset:0;display:grid;place-items:center;z-index:6;opacity:0;visibility:hidden;font-size:min(16cqh,9cqw);color:var(--lime);text-shadow:0 0 5cqh rgba(200,255,0,.9);background:rgba(0,0,0,.85)}
 /* statistiche finali spente: al posto della tabella il titolo del contest */
-.wbrand{display:none;height:min(78cqh,90cqw);max-width:96cqw;object-fit:contain;mix-blend-mode:screen;-webkit-mask:radial-gradient(closest-side,#000 70%,transparent);mask:radial-gradient(closest-side,#000 70%,transparent)}
+.wbrand{display:none;height:min(78cqh,90cqw);max-width:96cqw;object-fit:contain;mix-blend-mode:screen;-webkit-mask:radial-gradient(ellipse 62% 52% at 50% 46%,#000 80%,transparent),linear-gradient(90deg,transparent,#000 2.5%,#000 97.5%,transparent);-webkit-mask-composite:source-in;mask:radial-gradient(ellipse 62% 52% at 50% 46%,#000 80%,transparent),linear-gradient(90deg,transparent,#000 2.5%,#000 97.5%,transparent);mask-composite:intersect}
 #stage.nostats .score,#stage.manual .score{display:none}#stage.nostats .wbrand,#stage.manual .wbrand{display:block}
 @container stage (max-aspect-ratio:7/5){#stage.nostats .wbrand{display:none}#stage.nostats #win{grid-template-rows:1.2fr 1fr 0}}
 #confetti{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}
@@ -150,10 +150,10 @@ body.mouse #fs{opacity:.85}
 @container stage (max-aspect-ratio:7/5){#wait{grid-template-columns:1fr;grid-template-rows:1.3fr 1fr 1fr}#wait .wmid{order:-1}}
 .wmid{gap:1.5cqh;padding:3cqh 2cqw 20cqh}
 .wmid .logo{height:12cqh}
-.wtitle{height:min(52cqh,46cqw);mix-blend-mode:screen;-webkit-mask:radial-gradient(closest-side,#000 70%,transparent);mask:radial-gradient(closest-side,#000 70%,transparent)}
+.wtitle{height:min(56cqh,50cqw);max-width:100%;object-fit:contain;mix-blend-mode:screen;-webkit-mask:radial-gradient(ellipse 62% 52% at 50% 46%,#000 80%,transparent),linear-gradient(90deg,transparent,#000 2.5%,#000 97.5%,transparent);-webkit-mask-composite:source-in;mask:radial-gradient(ellipse 62% 52% at 50% 46%,#000 80%,transparent),linear-gradient(90deg,transparent,#000 2.5%,#000 97.5%,transparent);mask-composite:intersect}
 .wl1{font:900 min(5.2cqh,4.2cqw)/1.15 Montserrat;letter-spacing:.08em;text-transform:uppercase;text-align:center;text-wrap:balance}
 .wl1 b{display:block;color:var(--lime)}
-.wl2{font-size:min(6cqh,3.5cqw);max-width:96cqw;color:#000;background:var(--lime);padding:.5cqh 2.5cqh;transform:skew(-8deg);box-shadow:0 0 3cqh rgba(200,255,0,.6);white-space:nowrap}
+.wl2{font-size:min(6cqh,3.5cqw);max-width:96cqw;color:#000;background:var(--lime);padding:.7cqh 3.2cqh;transform:skew(-8deg);box-shadow:0 0 3cqh rgba(200,255,0,.6);white-space:nowrap}
 .wl2 span{display:inline-block;transform:skew(8deg)}
 .soon{font-size:min(7cqh,5.5cqw);color:var(--lime);text-shadow:0 0 3cqh rgba(200,255,0,.8);animation:soon 1.6s ease-in-out infinite}
 @keyframes soon{50%{opacity:.35;transform:scale(.96)}}
@@ -167,6 +167,16 @@ body.mouse #fs{opacity:.85}
 .mdj b{font-size:calc(min(7.5cqh,5cqw) / (0.5 + 0.5 * var(--n)));white-space:nowrap;text-shadow:0 .5cqh 0 #000,0 0 2cqh rgba(200,255,0,.5)}
 .mvs{font-size:calc(min(10cqh,6cqw) / (0.5 + 0.5 * var(--n)));color:var(--lime);text-shadow:0 0 3cqh rgba(200,255,0,.8)}
 .mdj.lose{filter:grayscale(1) brightness(.4)}
+/* formati stretti (schermo singolo 4:3, verticale): titolo sopra, sfide sotto. Qui ogni riga è un contenitore, quindi cqh = altezza della riga */
+@container stage (max-aspect-ratio:7/5){
+  .wside{padding:2cqh 4cqw;gap:3cqh;justify-content:center}
+  .wmid{padding:3cqh 4cqw 1cqh;gap:2cqh}
+  .mdj .frame{height:calc(min(58cqh,24cqw) / var(--n))}
+  .mdj b{font-size:calc(min(10cqh,5cqw) / (0.5 + 0.5 * var(--n)))}
+  .mvs{font-size:calc(min(13cqh,6cqw) / (0.5 + 0.5 * var(--n)))}
+  .mtag{font-size:calc(min(8cqh,4.5cqw) / (0.6 + 0.4 * var(--n)))}
+  .wtitle{height:min(44cqh,70cqw)}
+}
 </style>
 <section id="wait">
   <div class="col wside" id="wL"></div>
@@ -191,8 +201,8 @@ body.mouse #fs{opacity:.85}
 .mcard:nth-child(2) .frame{animation-duration:4.8s,3.6s}
 .qr{animation:qrglow 2.4s ease-in-out infinite}
 .vs,.mvs{display:inline-block;animation:vspulse 1.8s ease-in-out infinite}
-.banner,.wl2,.mtag{position:relative;overflow:hidden}
-.banner::after,.wl2::after,.mtag::after{content:"";position:absolute;inset:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:sweep 5.5s ease-in-out infinite}
+.banner,.wl2,.mtag{position:relative;line-height:1.3;background-color:var(--lime);background-image:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%);background-size:300% 100%;background-repeat:no-repeat;animation:sweepbg 5.5s ease-in-out infinite}
+@keyframes sweepbg{0%,70%{background-position:130% 0}100%{background-position:-30% 0}}
 .wtitle,#vIdle .title{animation:float 6s ease-in-out infinite}
 .console{animation:pulse 2.8s ease-in-out infinite}@keyframes pulse{50%{opacity:.75}}
 </style>
@@ -400,8 +410,12 @@ function renderFinal(s){
 function hideFinal(){if(cur.ftl){cur.ftl.kill();cur.ftl=null}if(G){G.set('#drum',{autoAlpha:0});G.set('#final',{clearProps:'opacity,visibility'})}finalKey='';finalShown=false;$('confetti').innerHTML='';$('drumT').textContent='E il vincitore è…'}
 
 // riduce il testo finché entra nella sua colonna (righe lunghe su formati stretti)
-function fitText(el){if(!el)return;el.style.fontSize='';const box=el.closest('.col');if(!box)return;const max=box.clientWidth*0.96;let fs=parseFloat(getComputedStyle(el).fontSize),n=0;
-  while(el.scrollWidth>max&&fs>8&&n++<40){fs*=0.93;el.style.fontSize=fs+'px'}}
+function fitText(el){if(!el||!el.offsetParent)return;el.style.fontSize='';const box=el.closest('.col');if(!box)return;const max=box.clientWidth*0.9;let fs=parseFloat(getComputedStyle(el).fontSize),n=0;
+  // larghezza in pixel di layout (lo stage è scalato con transform) + margine dell'inclinazione
+  const wide=()=>el.scrollWidth+el.offsetHeight*0.15;
+  while(wide()>max&&fs>8&&n++<40){fs*=0.93;el.style.fontSize=fs+'px'}}
+// i font arrivano dopo: rimisura quando sono pronti
+if(document.fonts)document.fonts.ready.then(()=>fitAll());
 function fitAll(){document.querySelectorAll('.wl2,.banner,.mtag').forEach(fitText)}
 addEventListener('resize',()=>setTimeout(fitAll,50));
 function render(s){
