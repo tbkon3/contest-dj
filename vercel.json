@@ -1,6 +1,35 @@
 {
   "cleanUrls": true,
   "outputDirectory": "public",
-  "redirects": [{ "source": "/", "destination": "/vota", "permanent": false }],
-  "headers": [{ "source": "/config.js", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }]
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/vota",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/config.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/_tmp/(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ]
 }

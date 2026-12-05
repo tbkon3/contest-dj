@@ -179,7 +179,50 @@ body.mouse #fs{opacity:.85}
   </div>
   <div class="col wside" id="wR"></div>
 </section>
-<div id="drum" class="mk">E il vincitore è…</div>
+<style>
+/* movimento continuo leggero (+10%): volti che fluttuano, bagliori che pulsano, riflesso sui banner */
+@keyframes float{50%{transform:translateY(-1.2cqh)}}
+@keyframes glow{50%{filter:drop-shadow(0 0 4cqh rgba(200,255,0,1))}}
+@keyframes qrglow{50%{box-shadow:0 0 0 1cqh var(--lime),0 0 10cqh rgba(200,255,0,.95)}}
+@keyframes vspulse{50%{transform:scale(1.08) rotate(-3deg)}}
+@keyframes sweep{0%,70%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(220%) skewX(-20deg)}}
+.dji .frame,.mdj .frame{animation:float 4.2s ease-in-out infinite,glow 3.2s ease-in-out infinite}
+#c2 .frame,.mdj+.mvs+.mdj .frame{animation-delay:-2.1s,-1.6s}
+.mcard:nth-child(2) .frame{animation-duration:4.8s,3.6s}
+.qr{animation:qrglow 2.4s ease-in-out infinite}
+.vs,.mvs{display:inline-block;animation:vspulse 1.8s ease-in-out infinite}
+.banner,.wl2,.mtag{position:relative;overflow:hidden}
+.banner::after,.wl2::after,.mtag::after{content:"";position:absolute;inset:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:sweep 5.5s ease-in-out infinite}
+.wtitle,#vIdle .title{animation:float 6s ease-in-out infinite}
+.console{animation:pulse 2.8s ease-in-out infinite}@keyframes pulse{50%{opacity:.75}}
+</style>
+<style>
+/* proclamazione finale: tutti i vincitori insieme */
+#final{position:absolute;inset:0;display:none;grid-template-columns:repeat(3,minmax(0,1fr));z-index:5;background:radial-gradient(70cqh 70cqh at 50% 50%,rgba(200,255,0,.22),transparent 70%),#020302}
+#stage.final #final{display:grid}
+#stage.final #grid,#stage.final #win,#stage.final #wait{display:none!important}
+@container stage (max-aspect-ratio:7/5){#final{grid-template-columns:1fr;grid-template-rows:1fr 1fr 1fr}#final .fmid{order:-1}}
+.fmid{gap:2cqh;padding:4cqh 2cqw}
+.fmid .crown{width:min(26cqh,30cqw)}
+.flab{font-size:min(14cqh,11cqw);color:var(--lime);text-shadow:0 0 4cqh rgba(200,255,0,.9),0 .6cqh 0 #000;text-align:center;line-height:1}
+.fmid .logo{height:12cqh}
+.fside{gap:4cqh;padding:4cqh 3cqw;--n:1}
+.fcard{display:flex;flex-direction:column;align-items:center;gap:1.4cqh}
+.fcard .frame{height:calc(min(56cqh,60cqw) / var(--n))}
+.fcard .wn{font-size:calc(min(12cqh,10cqw) / (0.5 + 0.5 * var(--n)));text-align:center;line-height:1;text-shadow:0 0 3cqh rgba(200,255,0,.7),0 .5cqh 0 #000}
+.fcard .fs{font:900 calc(min(4.5cqh,4cqw) / (0.6 + 0.4 * var(--n)))/1 Montserrat;color:var(--lime);letter-spacing:.06em}
+#stage.nostats .fcard .fs{display:none}
+</style>
+<section id="final">
+  <div class="col fside" id="fL"></div>
+  <div class="col fmid">
+    <img class="logo" src="/img/logo.jpg" alt="Life Club · 85 Club">
+    <svg class="crown" viewBox="0 0 120 80" aria-hidden="true"><path d="M8 70 L14 22 L38 46 L60 8 L82 46 L106 22 L112 70 Z" fill="none" stroke="#c8ff00" stroke-width="7" stroke-linejoin="round"/><path d="M14 64 Q60 54 106 64" stroke="#c8ff00" stroke-width="5" fill="none"/><circle cx="14" cy="18" r="5" fill="#c8ff00"/><circle cx="60" cy="5" r="5" fill="#c8ff00"/><circle cx="106" cy="18" r="5" fill="#c8ff00"/></svg>
+    <div class="flab mk" id="flab">I vincitori</div>
+  </div>
+  <div class="col fside" id="fR"></div>
+</section>
+<div id="drum" class="mk"><span id="drumT">E il vincitore è…</span></div>
 <section id="win">
   <div class="col"><div class="frame wf"><img id="wf" alt=""></div></div>
   <div class="col">
@@ -201,7 +244,7 @@ body.mouse #fs{opacity:.85}
 const $=id=>document.getElementById(id);
 const G=window.gsap||null;
 const stage=$('stage');
-const VOTE_URL=location.origin+'/vota';
+const VOTE_URL=window.CDJ_VOTE_URL||location.origin+'/vota';
 const qs=new URLSearchParams(location.search);
 let scr={w:+qs.get('w')||0,h:+qs.get('h')||0},fromUrl=!!(scr.w&&scr.h);
 let cur={id:null,mode:null,count:-1,total:0,winShown:null},first=true;
@@ -254,7 +297,7 @@ setInterval(tick,250);
 
 function setCount(n){
   $('count').textContent=String(n);$('clab').textContent=n===1?'voto':'voti';
-  if(G&&cur.count>=0&&n>cur.count)G.fromTo('#count',{scale:1.5,color:'#fff'},{scale:1,color:'#c8ff00',duration:.6,ease:'elastic.out(1,.4)'});
+  if(G&&cur.count>=0&&n>cur.count)G.fromTo('#count',{scale:1.6,color:'#fff'},{scale:1,color:'#c8ff00',duration:.7,ease:'elastic.out(1,.35)'});
   cur.count=n;
 }
 
@@ -319,14 +362,50 @@ function renderWait(s){
   for(const [id,arr] of [['wL',L],['wR',R]]){const col=$(id);col.innerHTML='';col.style.setProperty('--n',n);arr.forEach(x=>col.append(card(x)))}
   if(G){G.fromTo('#wait .mcard',{y:40,autoAlpha:0},{y:0,autoAlpha:1,stagger:.15,duration:.8,ease:'power3.out'});G.fromTo('#wait .wtitle',{scale:.8,autoAlpha:0},{scale:1,autoAlpha:1,duration:1,ease:'expo.out'})}
 }
+
+// --- proclamazione finale (modalità "alla fine delle sfide")
+let finalKey='',finalShown=false;
+function fcard(x){
+  const w=x.winner,c=document.createElement('div');c.className='fcard';
+  const t=document.createElement('div');t.className='mtag mk';const ts=document.createElement('span');ts.textContent=x.name;t.append(ts);
+  const f=document.createElement('div');f.className='frame';const im=document.createElement('img');im.src=CDJ.face(w===1?x.img1:x.img2,w);im.alt='';f.append(im);
+  const n=document.createElement('div');n.className='wn mk';n.textContent=w===1?x.dj1:x.dj2;
+  const fs=document.createElement('div');fs.className='fs';const fv=x.result&&(w===1?x.result.f1:x.result.f2);fs.textContent=fv!=null?'Finale '+CDJ.fmt(fv):'';
+  c.append(t,f,n,fs);return c;
+}
+function renderFinal(s){
+  const won=(s.list||[]).filter(x=>x.status==='proclamata'&&x.winner);
+  const key=JSON.stringify(won.map(x=>[x.id,x.winner,x.name,x.img1,x.img2,x.result&&x.result.f1,x.result&&x.result.f2]));
+  if(key===finalKey)return;const firstTime=!finalShown;finalKey=key;finalShown=true;
+  $('flab').textContent=won.length===1?'Il vincitore':'I vincitori';
+  const half=Math.ceil(won.length/2),n=Math.max(1,half);
+  for(const [id,arr] of [['fL',won.slice(0,half)],['fR',won.slice(half)]]){const col=$(id);col.innerHTML='';col.style.setProperty('--n',n);arr.forEach(x=>col.append(fcard(x)))}
+  if(!G)return;
+  if(!firstTime){G.fromTo('#final .fcard',{autoAlpha:0},{autoAlpha:1,duration:.5});return}
+  $('drumT').textContent=won.length===1?'E il vincitore è…':'E i vincitori sono…';
+  const tl=G.timeline();cur.ftl=tl;
+  tl.set('#final',{autoAlpha:0}).to('#drum',{autoAlpha:1,duration:.4})
+    .fromTo('#drum',{scale:.9},{scale:1.05,duration:2.6,ease:'none'},'<')
+    .to('.rays',{opacity:1,duration:.15,repeat:9,yoyo:true},'<')
+    .to('#drum',{autoAlpha:0,duration:.3}).to('#final',{autoAlpha:1,duration:.4},'<')
+    .fromTo('#final .crown',{y:-stage.offsetHeight*.8,rotation:-25},{y:0,rotation:0,duration:.9,ease:'bounce.out'},'<')
+    .fromTo('#flab',{scale:3,autoAlpha:0},{scale:1,autoAlpha:1,duration:.7,ease:'expo.out'},'<.3')
+    .fromTo('#final .fcard',{scale:.4,autoAlpha:0},{scale:1,autoAlpha:1,duration:.8,stagger:.5,ease:'back.out(1.6)'},'<.2')
+    .add(confetti,'<.3');
+}
+function hideFinal(){if(cur.ftl){cur.ftl.kill();cur.ftl=null}if(G){G.set('#drum',{autoAlpha:0});G.set('#final',{clearProps:'opacity,visibility'})}finalKey='';finalShown=false;$('confetti').innerHTML='';$('drumT').textContent='E il vincitore è…'}
 function render(s){
   if(!s)return;cur.state=s;
   if(!fromUrl&&s.screen&&(s.screen.w!==scr.w||s.screen.h!==scr.h)){scr={w:s.screen.w||0,h:s.screen.h||0};fit()}
   const showCount=!!s.screen&&s.screen.count===1;stage.classList.toggle('nocount',!showCount);stage.classList.toggle('nostats',!(s.screen&&s.screen.stats===1));
+  const finalOn=!!s.screen&&s.screen.reveal===1,wasFinal=stage.classList.contains('final');
+  stage.classList.toggle('final',finalOn);
+  if(finalOn){renderFinal(s);first=false;return}else if(wasFinal||finalShown)hideFinal();
+  const perBattle=!s.screen||s.screen.mode==='sfida';
   const waiting=!!s.screen&&s.screen.wait===1;stage.classList.toggle('waiting',waiting);
   if(waiting)renderWait(s);else waitKey='';
   const b=s.battle;cur.b=b;
-  if(!b){show('vIdle');return}
+  if(!b){if(cur.id){cur.id=null;if(cur.winShown)hideWin();$('n1').textContent='—';$('n2').textContent='—';$('bname').textContent='New Contest DJ'}show('vIdle');return}
   if(b.id!==cur.id){cur.id=b.id;cur.count=-1;if(cur.winShown)hideWin();intro(b)}
   else if(b.dj1!==$('n1').textContent||b.dj2!==$('n2').textContent||b.name!==$('bname').textContent){$('n1').textContent=b.dj1;$('n2').textContent=b.dj2;$('bname').textContent=b.name;$('f1').src=CDJ.face(b.img1,1);$('f2').src=CDJ.face(b.img2,2)}
   let mode=b.status;
@@ -336,14 +415,15 @@ function render(s){
   setCount(s.count||0);
   if(mode==='open')show('vOpen');
   else if(mode==='chiusa'){$('closedTxt').textContent=showCount?(s.count||0)+' voti · in attesa del verdetto':'In attesa del verdetto';show('vClosed')}
+  else if(mode==='proclamata'&&!perBattle){$('closedTxt').textContent='Verdetto alla fine delle sfide';show('vClosed')}
   else if(mode==='proclamata'){show('vVs');if(cur.winShown!==b.id){cur.winShown=b.id;reveal(b,first)}}
   else show('vIdle');
-  if(mode!=='proclamata'&&(cur.winShown||$('c1').classList.contains('lose')||$('c2').classList.contains('lose')))hideWin();
+  if((mode!=='proclamata'||!perBattle)&&(cur.winShown||$('c1').classList.contains('lose')||$('c2').classList.contains('lose')))hideWin();
   cur.mode=mode;first=false;tick();
 }
 
 async function load(){try{const r=await CDJ.get({a:'state'});if(r.ok){CDJ.syncClock(r.now);render(r)}}catch(e){}}
-if(CDJ.API){load();setInterval(load,1500)}
+if(CDJ.API){load();setInterval(load,fromUrl?4000:1500)}
 }
 </script>
 </body>

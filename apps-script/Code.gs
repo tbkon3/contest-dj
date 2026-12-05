@@ -7,6 +7,9 @@
 const SS = SpreadsheetApp.getActive();
 const CACHE = CacheService.getScriptCache();
 // Colonne della scheda Sfide (1 = A)
+// Margine dopo lo scadere del timer per i voti partiti in tempo dai telefoni lenti
+const GRACE_MS = 2500;
+const PROPS = PropertiesService.getScriptProperties();
 const COL = { id: 1, nome: 2, dj1: 3, dj2: 4, stato: 5, ordine: 6, chiude: 7, vincitore: 8, esito: 9, foto1: 10, foto2: 11 };
 
 function sh(name) { return SS.getSheetByName(name); }
@@ -39,21 +42,22 @@ function out(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function num(x, d) { const n = Number(x); return isNaN(n) ? d : n; }
+function num(x, d) { if (x === '' || x === null || x === undefined) return d; const n = Number(x); return isNaN(n) ? d : n; }
 
 function parseJson(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 
 function battles() {
-  const now = Date.now();
+  const now = Date.now(), props = PROPS.getProperties();
   return table('Sfide').map(b => {
     const closesAt = num(b.chiude_alle, 0) || 0;
     let status = String(b.stato || 'attesa');
-    if (status === 'aperta' && closesAt && now > closesAt) status = 'chiusa';
+    if (status === 'aperta' && closesAt && now > closesAt + GRACE_MS) status = 'chiusa';
     return {
       id: String(b.id), name: String(b.nome), dj1: String(b.dj1), dj2: String(b.dj2),
       status: status, order: num(b.ordine, 0), closesAt: closesAt,
       winner: num(b.vincitore, 0) || 0, result: parseJson(String(b.esito || '')),
-      img1: String(b.foto_dj1 || ''), img2: String(b.foto_dj2 || '')
+      img1: String(b.foto_dj1 || ''), img2: String(b.foto_dj2 || ''),
+      round: String(props['r_' + String(b.id)] || '0')
     };
   }).sort((a, b) => a.order - b.order);
 }
@@ -78,7 +82,8 @@ function weight(c) { return Math.min(100, Math.max(0, num(c.peso_giuria, 70))); 
 function screenCfg(c) {
   return {
     w: num(c.schermo_w, 0), h: num(c.schermo_h, 0), count: num(c.mostra_voti, 1) ? 1 : 0, stats: num(c.mostra_esito, 1) ? 1 : 0,
-    wait: num(c.attesa, 0) ? 1 : 0, l1: String(c.attesa_riga1 || ''), l2: String(c.attesa_riga2 || '')
+    wait: num(c.attesa, 0) ? 1 : 0, l1: String(c.attesa_riga1 || ''), l2: String(c.attesa_riga2 || ''),
+    mode: String(c.proclamazione || 'fine') === 'sfida' ? 'sfida' : 'fine', reveal: num(c.rivela, 0) ? 1 : 0
   };
 }
 
@@ -113,7 +118,7 @@ function saveJury(id, juror, a, bb) {
 
 function publicState() {
   const c = cfg(), all = battles(), b = all.find(x => x.id === String(c.sfida_corrente)) || null;
-  const list = all.map(x => ({ id: x.id, name: x.name, dj1: x.dj1, dj2: x.dj2, img1: x.img1, img2: x.img2, status: x.status, winner: x.winner }));
+  const list = all.map(x => ({ id: x.id, name: x.name, dj1: x.dj1, dj2: x.dj2, img1: x.img1, img2: x.img2, status: x.status, winner: x.winner, result: x.result }));
   return { ok: true, battle: b, count: b ? countVotes(b.id) : 0, screen: screenCfg(c), list: list };
 }
 
@@ -157,10 +162,11 @@ function doGet(e) {
 function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (x) { return out({ ok: false, error: 'json' }); }
+  if (!d || typeof d !== 'object') return out({ ok: false, error: 'json' });
+  if (d.a === 'vote') { try { return out(vote(d)); } catch (err) { return out({ ok: false, error: String(err) }); } }
   const lock = LockService.getScriptLock();
   try { lock.waitLock(25000); } catch (x) { return out({ ok: false, error: 'occupato' }); }
   try {
-    if (d.a === 'vote') return out(vote(d));
     const c = cfg();
     if (d.a === 'jury') {
       if (!juryPinOk(d.pin, c)) return out({ ok: false, error: 'pin' });
@@ -184,8 +190,10 @@ function vote(d) {
   if (tok.length < 8) return { ok: false, error: 'token' };
   const choice = Number(d.choice);
   if (choice !== 1 && choice !== 2) return { ok: false, error: 'voto' };
-  const dup = sh('Voti').getDataRange().getValues().some(r => String(r[1]) === b.id && String(r[2]) === tok);
-  if (dup) return { ok: false, error: 'gia_votato' };
+  // Un voto per telefono e per sfida: controllo in cache (veloce, senza lock) sulla chiave sfida+giro+telefono
+  const key = 'v:' + b.id + ':' + b.round + ':' + tok;
+  if (CACHE.get(key)) return { ok: false, error: 'gia_votato' };
+  CACHE.put(key, '1', 21600);
   sh('Voti').appendRow([new Date(), b.id, tok, choice, choice === 1 ? b.dj1 : b.dj2]);
   return { ok: true };
 }
@@ -197,25 +205,38 @@ function admin(d, c) {
     case 'select':
       setCfg('sfida_corrente', id); return { ok: true };
     case 'open': {
+      const ob = battles().find(x => x.id === id);
+      if (!ob) return { ok: false, error: 'sfida' };
+      if (ob.status === 'proclamata') return { ok: false, error: 'proclamata' };
       battles().forEach(b => { if (b.status === 'aperta' && b.id !== id) { setCell(b.id, COL.stato, 'chiusa'); setCell(b.id, COL.chiude, ''); } });
       const dur = num(d.duration, num(c.durata_voto, 60));
       setCell(id, COL.stato, 'aperta');
-      setCell(id, COL.chiude, dur > 0 ? now + dur * 1000 + 1500 : '');
+      setCell(id, COL.chiude, dur > 0 ? now + dur * 1000 : '');
       setCfg('sfida_corrente', id);
       setCfg('attesa', 0);
+      setCfg('rivela', 0);
       return { ok: true };
     }
     case 'extend': {
       const b = battles().find(x => x.id === id); if (!b) return { ok: false, error: 'sfida' };
-      const base = b.status === 'aperta' && b.closesAt ? b.closesAt : now;
-      setCell(id, COL.stato, 'aperta'); setCell(id, COL.chiude, base + num(d.seconds, 30) * 1000);
+      if (b.status !== 'aperta' && b.status !== 'chiusa') return { ok: false, error: b.status };
+      if (b.status === 'aperta' && !b.closesAt) return { ok: true };
+      const base = b.status === 'aperta' && b.closesAt > now ? b.closesAt : now;
+      setCell(id, COL.stato, 'aperta'); setCell(id, COL.chiude, base + Math.min(600, Math.max(5, num(d.seconds, 30))) * 1000);
+      setCfg('sfida_corrente', id); setCfg('attesa', 0);
       return { ok: true };
     }
     case 'close':
       setCell(id, COL.stato, 'chiusa'); setCell(id, COL.chiude, ''); return { ok: true };
     case 'reset': {
       const s = sh('Voti'), v = s.getDataRange().getValues();
-      for (let i = v.length - 1; i >= 1; i--) if (String(v[i][1]) === id) s.deleteRow(i + 1);
+      const keep = v.filter((row, i) => i === 0 || String(row[1]) !== id);
+      if (keep.length !== v.length) {
+        s.getRange(1, 1, v.length, v[0].length).clearContent();
+        s.getRange(1, 1, keep.length, v[0].length).setValues(keep);
+      }
+      PROPS.setProperty('r_' + id, String(Date.now()));
+      setCfg('rivela', 0);
       const r = battleRow(id);
       if (r > 0) { sh('Sfide').getRange(r, COL.stato).setValue('attesa'); sh('Sfide').getRange(r, COL.chiude, 1, 3).setValues([['', '', '']]); }
       return { ok: true };
@@ -257,9 +278,13 @@ function admin(d, c) {
       return { ok: true, id: nid };
     }
     case 'delBattle': {
-      const r = battleRow(id); if (r > 0) sh('Sfide').deleteRow(r); return { ok: true };
+      const r = battleRow(id); if (r > 0) sh('Sfide').deleteRow(r);
+      if (String(c.sfida_corrente) === id) { const rest = battles(); setCfg('sfida_corrente', rest.length ? rest[0].id : ''); }
+      return { ok: true };
     }
     case 'config': {
+      const bad = ['juryWeight', 'duration', 'screenW', 'screenH'].some(k => d[k] != null && isNaN(Number(d[k])));
+      if (bad) return { ok: false, error: 'dati' };
       if (d.juryWeight != null) setCfg('peso_giuria', Math.min(100, Math.max(0, Math.round(num(d.juryWeight, 70)))));
       if (d.duration != null) setCfg('durata_voto', Math.min(600, Math.max(0, Math.round(num(d.duration, 60)))));
       if (d.screenW != null) setCfg('schermo_w', Math.min(16000, Math.max(0, Math.round(num(d.screenW, 0)))));
@@ -267,6 +292,8 @@ function admin(d, c) {
       if (d.showStats != null) setCfg('mostra_esito', d.showStats ? 1 : 0);
       if (d.wait != null) setCfg('attesa', d.wait ? 1 : 0);
       if (d.waitL1 != null) setCfg('attesa_riga1', String(d.waitL1).slice(0, 120));
+      if (d.mode === 'fine' || d.mode === 'sfida') setCfg('proclamazione', d.mode);
+      if (d.reveal != null) { setCfg('rivela', d.reveal ? 1 : 0); if (d.reveal) setCfg('attesa', 0); }
       if (d.waitL2 != null) setCfg('attesa_riga2', String(d.waitL2).slice(0, 120));
       if (d.screenH != null) setCfg('schermo_h', Math.min(8000, Math.max(0, Math.round(num(d.screenH, 0)))));
       return { ok: true };

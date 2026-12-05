@@ -20,6 +20,15 @@ main{max-width:520px;margin:0 auto;padding:22px 16px 40px;min-height:100vh;backg
 .timer{text-align:center;font:900 15px/1 Barlow,system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:-8px 0 14px}.timer b{display:block;font-size:44px;color:var(--lime);margin-top:4px;font-family:Montserrat,sans-serif;font-weight:900;letter-spacing:0;text-transform:none}.timer.hot b{color:var(--red)}
 .msg{text-align:center;padding:40px 10px}.msg .big{font-size:44px;color:var(--lime);margin-bottom:10px}
 .hint{text-align:center;font-size:14px;color:var(--mut);margin-top:10px}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes float{50%{transform:translateY(-6px)}}
+@keyframes pop{40%{transform:scale(1.04)}}
+.hero{animation:float 5s ease-in-out infinite}
+.pick>*{animation:rise .5s ease-out both}.pick>*:nth-child(2){animation-delay:.08s}.pick>*:nth-child(3){animation-delay:.16s}
+.pick button.on{animation:pop .35s ease-out}
+.or{animation:float 1.8s ease-in-out infinite}
+.msg{animation:rise .5s ease-out both}
+.msg .win{font-family:'Permanent Marker',sans-serif;font-size:34px;color:#fff;margin:6px 0;animation:rise .5s ease-out both}
 </style>
 </head>
 <body>
@@ -33,19 +42,23 @@ main{max-width:520px;margin:0 auto;padding:22px 16px 40px;min-height:100vh;backg
 <script>
 {
 const view=document.getElementById('view');
-const st={battle:null,choice:0,sending:false,err:''};
+const st={battle:null,choice:0,sending:false,err:'',screen:{},list:[]};
 const el=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 
-function msg(title,sub){view.innerHTML='';const d=el('div','msg');d.append(el('div','big',title));if(sub)d.append(el('p','mut',sub));view.append(d)}
+// chiave del voto: sfida + giro (cambia quando la regia azzera i voti, così si può rivotare)
+const vkey=b=>'voted_'+b.id+'_'+(b.round||'0');
+function msg(title,sub,items){view.innerHTML='';const d=el('div','msg');d.append(el('div','big',title));if(items)for(const it of items)d.append(el('div','win',it));if(sub)d.append(el('p','mut',sub));view.append(d)}
 
 function render(){
   const b=st.battle;
   document.getElementById('bname').textContent=b?b.name:'';
   if(!CDJ.API)return msg('Quasi pronti','Il sistema di voto non è ancora configurato.');
   if(!b||b.status==='attesa')return msg('Attendi','La votazione non è ancora aperta. Questa pagina si aggiorna da sola.');
-  if(b.status==='proclamata')return msg('Ha vinto '+(b.winner===2?b.dj2:b.dj1),'Grazie per aver votato! Tieni aperta questa pagina per la prossima sfida.');
-  if(CDJ.store('voted_'+b.id))return msg('Grazie!','Il tuo voto per questa sfida è registrato.');
-  if(b.status!=='aperta')return msg('Votazione chiusa','Tieni aperta questa pagina per la prossima sfida.');
+  if(st.screen.reveal===1){const won=st.list.filter(x=>x.status==='proclamata'&&x.winner).map(x=>x.winner===2?x.dj2:x.dj1);if(won.length)return msg(won.length===1?'Ha vinto '+won[0]:'Vincitori','',won.length>1?won:null)}
+  if(b.status==='proclamata'&&st.screen.mode==='sfida')return msg('Ha vinto '+(b.winner===2?b.dj2:b.dj1),'Grazie per aver votato! Tieni aperta questa pagina per la prossima sfida.');
+  if(b.status==='proclamata')return msg('Votazione chiusa','Grazie! I vincitori saranno annunciati alla fine delle sfide.');
+  if(CDJ.store(vkey(b)))return msg('Grazie!','Il tuo voto per questa sfida è registrato.');
+  if(b.status!=='aperta'||CDJ.left(b)===0)return msg('Votazione chiusa','Tieni aperta questa pagina per la prossima sfida.');
   if(view.dataset.form===b.id){updateForm();return}
   view.innerHTML='';view.dataset.form=b.id;st.choice=0;
   const tm=el('div','timer');tm.id='timer';view.append(tm);
@@ -68,7 +81,7 @@ async function submit(){
   const b=st.battle;if(!b||!st.choice)return;st.sending=true;st.err='';updateForm();
   try{
     const r=await CDJ.post({a:'vote',battleId:b.id,token:CDJ.token(),choice:st.choice});
-    if(r.ok||r.error==='gia_votato'){CDJ.store('voted_'+b.id,'1');st.sending=false;render();return}
+    if(r.ok||r.error==='gia_votato'){CDJ.store(vkey(b),'1');st.sending=false;render();return}
     if(r.error==='chiusa'){st.battle={...b,status:'chiusa'};st.sending=false;render();return}
     st.err='Voto non registrato, riprova.';
   }catch(e){st.err='Connessione assente, riprova.'}
@@ -76,8 +89,9 @@ async function submit(){
 }
 async function load(){
   try{const r=await CDJ.get({a:'state'});if(r.ok){CDJ.syncClock(r.now);
-    const changed=!st.battle||!r.battle||st.battle.id!==r.battle?.id||st.battle.status!==r.battle?.status;
-    st.battle=r.battle;if(changed&&!st.sending){delete view.dataset.form;render()}}}
+    const changed=!st.battle||!r.battle||st.battle.id!==r.battle?.id||st.battle.status!==r.battle?.status||st.battle.round!==r.battle?.round||st.battle.closesAt!==r.battle?.closesAt;
+    const sk=JSON.stringify([r.screen&&r.screen.reveal,r.screen&&r.screen.mode,(r.list||[]).map(x=>[x.id,x.winner])]);const sChanged=sk!==st.sk;st.sk=sk;
+    st.screen=r.screen||{};st.list=r.list||[];st.battle=r.battle;if((changed||sChanged)&&!st.sending){delete view.dataset.form;render()}}}
   catch(e){if(!st.battle)msg('Nessuna connessione','Controlla la rete: la pagina riprova da sola.')}
 }
 function tick(){

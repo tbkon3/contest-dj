@@ -85,9 +85,14 @@ label.tog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:7
       <button id="bReset" type="button">Azzera voti</button>
     </div>
     <div class="win">
-      <p class="small" style="font-weight:800;margin:0 0 8px">Proclamazione sullo schermo</p>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <p class="small" style="font-weight:800;margin:0">Proclamazione</p>
+        <label class="f" style="display:flex;align-items:center;gap:8px;margin:0">Vincitori
+          <select id="pMode" style="width:auto;min-height:40px"><option value="fine">alla fine delle sfide</option><option value="sfida">dopo ogni sfida</option></select></label>
+      </div>
       <div class="row" id="winBtns"></div>
       <p class="note" id="winNote"></p>
+      <div class="row" id="finalRow" style="margin-top:12px"><button id="bFinal" type="button"></button><span id="finalNote" class="mut small"></span></div>
     </div>
     <div class="wbox">
       <label for="cW" class="wlab"><span>Giuria <b id="wJ">70%</b></span><span>Pubblico <b id="wP">30%</b></span></label>
@@ -175,7 +180,7 @@ async function load(){
 }
 function gate(m){$('app').hidden=true;$('gate').hidden=false;$('gateMsg').textContent=m||''}
 const statusOf=b=>{if(!b)return 'attesa';if(b.status==='aperta'&&CDJ.left(b)===0)return 'chiusa';return b.status};
-const LABEL={attesa:'Non ancora aperta',aperta:'Votazione aperta',chiusa:'Votazione chiusa',proclamata:'Vincitore proclamato'};
+const LABEL={attesa:'Non ancora aperta',aperta:'Votazione aperta',chiusa:'Votazione chiusa',proclamata:'Vincitore deciso'};
 
 function tick(){
   const b=cur();const l=CDJ.left(b);const t=$('liveTime');
@@ -196,21 +201,28 @@ function render(){
   $('liveSplit').textContent=b?b.dj1+' '+mine.filter(v=>v.c===1).length+' · '+b.dj2+' '+mine.filter(v=>v.c===2).length:'';
   if(document.activeElement!==$('dur')&&!$('dur').dataset.dirty)$('dur').value=D.config.duration;
   $('bOpen').disabled=!b||st==='aperta'||st==='proclamata';$('bOpen').textContent=st==='chiusa'?'Riapri votazione':'Apri votazione';
-  $('bExt').disabled=!b||st==='attesa'||st==='proclamata';$('bClose').disabled=!b||st!=='aperta';$('bReset').disabled=!b;
+  $('bExt').disabled=!b||st==='attesa'||st==='proclamata'||(st==='aperta'&&!b.closesAt);$('bExt').title=st==='aperta'&&b&&!b.closesAt?'Votazione senza timer':'';$('bClose').disabled=!b||st!=='aperta';$('bReset').disabled=!b;
   tick();
   if(!busy)$('note').textContent='Aggiornato alle '+new Date(lastOk).toLocaleTimeString('it-IT')+' · si aggiorna ogni 3 secondi';
 
   // proclamazione
+  const mode=(D.config.screen&&D.config.screen.mode)||'fine',revealOn=!!(D.config.screen&&D.config.screen.reveal===1),endMode=mode==='fine';
+  if(document.activeElement!==$('pMode'))$('pMode').value=mode;
+  const decided=D.battles.filter(x=>x.status==='proclamata'&&x.winner);
+  $('finalRow').style.display=endMode||revealOn?'':'none';
+  if(!$('bFinal').dataset.c)$('bFinal').textContent=revealOn?'Togli i vincitori dallo schermo':'Mostra i vincitori sullo schermo ('+decided.length+'/'+D.battles.length+' sfide decise)';
+  $('bFinal').className=revealOn?'':'go';$('bFinal').disabled=!revealOn&&!decided.length;
+  $('finalNote').textContent=revealOn?'Sullo schermo: '+decided.map(x=>x.winner===1?x.dj1:x.dj2).join(', '):decided.length?'Decisi: '+decided.map(x=>x.name+' → '+(x.winner===1?x.dj1:x.dj2)).join(' · '):'Decidi il vincitore di ogni sfida, poi mostrali tutti insieme.';
   const wb=$('winBtns');wb.innerHTML='';
   if(b){
     const A=CDJ.finalScore(D,b,'a'),B=CDJ.finalScore(D,b,'b');
     const lead=A.F!=null&&B.F!=null&&A.F!==B.F?(A.F>B.F?1:2):0;
     if(st==='proclamata'){
-      $('winNote').textContent='Sullo schermo: vince '+(b.winner===1?b.dj1:b.dj2)+'.';
-      const u=el('button','Annulla proclamazione');u.type='button';u.onclick=()=>act('unwinner',{id:b.id});wb.append(u);
+      $('winNote').textContent=endMode?'Deciso: vince '+(b.winner===1?b.dj1:b.dj2)+(revealOn?' (sullo schermo).':' (non ancora mostrato).'):'Sullo schermo: vince '+(b.winner===1?b.dj1:b.dj2)+'.';
+      const u=el('button',endMode?'Annulla decisione':'Annulla proclamazione');u.type='button';u.onclick=()=>act('unwinner',{id:b.id});wb.append(u);
     }else{
       $('winNote').textContent=lead?'In testa: '+(lead===1?b.dj1:b.dj2)+' ('+CDJ.fmt(lead===1?A.F:B.F)+' contro '+CDJ.fmt(lead===1?B.F:A.F)+'). Il primo clic chiede conferma.':(A.F==null&&B.F==null?'Ancora nessun voto.':'Parità: scegli tu il vincitore.');
-      [[1,b.dj1],[2,b.dj2]].forEach(([s,n])=>{const btn=el('button','Proclama '+n);btn.type='button';if(s===lead)btn.className='lead';
+      [[1,b.dj1],[2,b.dj2]].forEach(([s,n])=>{const btn=el('button',(endMode?'Decidi: vince ':'Proclama ')+n);btn.type='button';if(s===lead)btn.className='lead';
         btn.onclick=()=>{if(!btn.dataset.c){btn.dataset.c=1;btn.textContent='Conferma: vince '+n;btn.classList.add('go');return}
           const r={j1:A.J,j2:B.J,p1:A.P.pct,p2:B.P.pct,f1:A.F,f2:B.F,v1:A.P.n,v2:B.P.n};act('winner',{id:b.id,side:s,result:r})};
         wb.append(btn)});
@@ -281,6 +293,10 @@ CRIT.forEach((c,i)=>{const tr=el('tr');tr.append(el('td',c));for(const s of ['a'
 
 $('enter').onclick=async()=>{PIN=$('pin').value.trim();try{sessionStorage.setItem('cdj_pin',PIN)}catch(e){}$('gateMsg').textContent='Verifico…';await load()};
 $('pin').onkeydown=e=>{if(e.key==='Enter')$('enter').click()};
+$('pMode').onchange=async()=>{const m=$('pMode').value;const r=await act('config',{mode:m});if(r&&r.ok)$('winNote').textContent=m==='fine'?'Modalità: vincitori tutti insieme alla fine.':'Modalità: proclamazione dopo ogni sfida.'};
+$('bFinal').onclick=async()=>{const on=!(D.config.screen&&D.config.screen.reveal===1);
+  if(on&&!$('bFinal').dataset.c){$('bFinal').dataset.c=1;$('bFinal').textContent='Conferma: mostra i vincitori';return}
+  delete $('bFinal').dataset.c;if(D.config.screen)D.config.screen.reveal=on?1:0;render();await act('config',{reveal:on?1:0})};
 $('pick').onchange=e=>act('select',{id:e.target.value});
 $('dur').oninput=()=>{$('dur').dataset.dirty=1};
 $('bOpen').onclick=async()=>{const b=cur();if(!b)return;const d=Math.max(0,Math.min(600,+$('dur').value||0));
