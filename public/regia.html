@@ -40,7 +40,13 @@ button.latch .led{width:16px;height:16px;border-radius:50%;background:#3a4246;bo
 button.latch[aria-pressed=true]{background:linear-gradient(#b6e800,#c8ff00);color:#0a0d00;border-color:var(--lime);transform:translateY(3px);box-shadow:0 1px 0 #6b8a00,inset 0 3px 8px rgba(0,0,0,.35),0 0 22px rgba(200,255,0,.35)}
 button.latch[aria-pressed=true] .led{background:#ff3b3b;box-shadow:0 0 10px #ff3b3b,0 0 2px #fff inset;animation:ledb 1.4s ease-in-out infinite}
 @keyframes ledb{50%{opacity:.55}}
-.onair{font-size:14px;color:var(--mut);margin:6px 0 12px}.onair b{color:var(--ink)}
+.onair{font-size:14px;color:var(--mut);margin:6px 0 12px}
+.playrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 4px}.plab{font-weight:900;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+.seg{display:inline-flex;gap:8px;flex-wrap:wrap}.seg button{display:inline-flex;align-items:center;gap:9px}
+.seg button .led{width:12px;height:12px;border-radius:50%;background:#3a4246;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.seg button[aria-pressed=true]{background:linear-gradient(#b6e800,#c8ff00);color:#0a0d00;border-color:var(--lime);transform:translateY(3px);box-shadow:0 1px 0 #6b8a00,inset 0 3px 8px rgba(0,0,0,.3)}
+.seg button[data-p="1"][aria-pressed=true],.seg button[data-p="2"][aria-pressed=true]{background:linear-gradient(#ff3045,#e5162d);color:#fff;border-color:#ff5a6b;box-shadow:0 1px 0 #7d1b1b,inset 0 3px 8px rgba(0,0,0,.3),0 0 18px rgba(229,22,45,.45)}
+.seg button[aria-pressed=true] .led{background:#fff;box-shadow:0 0 8px #fff;animation:ledb 1s ease-in-out infinite}.onair b{color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;z-index:50;background:#2a1414;border:2px solid var(--red);color:#fff;font-weight:800;padding:14px 20px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6);max-width:min(92vw,560px);text-align:center;transition:opacity .2s,transform .2s;pointer-events:none}
 .toast.ok{background:#1b2208;border-color:var(--lime)}.toast.show{opacity:1;transform:translate(-50%,0)}
 .wbox{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.wlab{display:flex;justify-content:space-between;font-size:15px;margin-bottom:4px}.wlab b{color:var(--lime);font-size:20px}
@@ -112,6 +118,13 @@ label.tog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:7
       <div class="num"><div class="big" id="liveTime">–</div><div class="mut small">tempo rimasto</div></div>
       <div class="num"><div class="big" id="liveCount">0</div><div class="mut small">voti del pubblico</div><div class="small" id="liveSplit"></div></div>
     </div>
+    <div class="playrow"><span class="plab">In console</span>
+      <div class="seg" id="playSeg" role="group" aria-label="DJ che sta suonando, evidenziato sul ledwall">
+        <button type="button" data-p="0" aria-pressed="true">Nessuno</button>
+        <button type="button" data-p="1" aria-pressed="false"><span class="led"></span><span class="pn">DJ 1</span></button>
+        <button type="button" data-p="2" aria-pressed="false"><span class="led"></span><span class="pn">DJ 2</span></button>
+      </div>
+      <span class="mut small" id="playHint"></span></div>
     <div class="ctl">
       <label class="small mut" for="dur">Durata voto (secondi, 0 = senza timer)</label>
       <input id="dur" type="number" min="0" max="600" step="5">
@@ -213,9 +226,11 @@ let D=null,busy=false,lastOk=0,gen=0;
 // conferme in sospeso: sopravvivono agli aggiornamenti automatici (6 secondi per confermare)
 const pend={};// conferme a due clic (valgono 6 secondi)
 // messaggi d'errore del server spiegati in chiaro
-const ERR={aperta:'La votazione è aperta: chiudila o annullala prima.',non_attiva:'Nessuna sfida attiva: spunta «Stasera» su una sfida.',proclamata:'Sfida già proclamata.',max_attive:'Già 4 sfide attive stasera: togline una.',sfida:'Sfida non trovata.',dati:'Dati non validi.'};
+const ERR={stato:'Si può evidenziare chi suona solo durante la presentazione della sfida, prima del voto.',aperta:'La votazione è aperta: chiudila o annullala prima.',non_attiva:'Nessuna sfida attiva: spunta «Stasera» su una sfida.',proclamata:'Sfida già proclamata.',max_attive:'Già 4 sfide attive stasera: togline una.',sfida:'Sfida non trovata.',dati:'Dati non validi.'};
 let toastT;function toast(m,ok){const t=$('toast');t.textContent=m;t.classList.toggle('ok',!!ok);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),4200)}
-const pending=k=>pend[k]&&pend[k]>Date.now();const arm=k=>{pend[k]=Date.now()+6000;render();setTimeout(()=>{if(D)render()},6100)};
+const pending=k=>!!pend[k]&&pend[k]>Date.now();const arm=k=>{pend[k]=Date.now()+6000;render();setTimeout(()=>{if(D)render()},6100)};
+// impostazioni dello schermo, create se mancano (per gli aggiornamenti ottimistici)
+const scr=()=>D.config.screen||(D.config.screen={});
 const cur=()=>D&&ACT().find(b=>b.id===D.config.current)||null;
 const el=(t,txt)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;return e};
 const faceOpts=()=>{const up=(D&&D.photos||[]).map(p=>[p.key,'Foto '+p.name+' (caricata)']);return FACE_OPTS.slice(0,4).concat(up,FACE_OPTS.slice(4))};
@@ -272,6 +287,11 @@ function render(){
   pick.disabled=stillOpen(b);pick.title=stillOpen(b)?'Votazione aperta: chiudila o annullala per cambiare sfida':'';
   const kc='cancel'+(b?b.id:''),bc=$('bCancel');bc.disabled=!b||(st!=='aperta'&&st!=='chiusa');bc.textContent=pending(kc)?'Conferma: cancella i voti':'Annulla votazione';bc.classList.toggle('stop',pending(kc));
   bc.title='Cancella i voti del pubblico di questo giro e riporta lo schermo sulla sfida (i voti della giuria restano)';
+  // DJ in console: solo durante la presentazione della sfida (si spegne da sola all'apertura del voto)
+  const pv=b?(sc0.playing||0):0,canPlay=!!b&&st==='attesa';
+  for(const x of document.querySelectorAll('#playSeg button')){const n=+x.dataset.p;x.setAttribute('aria-pressed',String(n===pv));x.disabled=!b||(n>0&&!canPlay);
+    if(n&&b)x.querySelector('.pn').textContent=CDJ.djName(b,n)}
+  $('playHint').textContent=!b?'':canPlay?(pv?'Sul ledwall: ON AIR su '+CDJ.djName(b,pv)+'. Si spegne da sola quando apri la votazione.':'Facoltativo: evidenzia sul ledwall chi sta suonando.'):'Disponibile durante la presentazione della sfida, prima del voto.';
   $('bOpen').disabled=!b||st==='aperta'||st==='proclamata';$('bOpen').textContent=st==='chiusa'?'Riapri votazione':'Apri votazione';
   $('bExt').disabled=!b||st==='attesa'||st==='proclamata'||(st==='aperta'&&!b.closesAt);$('bExt').title=st==='aperta'&&b&&!b.closesAt?'Votazione senza timer':'';$('bClose').disabled=!b||st!=='aperta';$('bReset').disabled=!b;
   tick();
@@ -284,16 +304,16 @@ function render(){
   $('finalRow').style.display=endMode||revealOn?'':'none';
   if(!$('bFinal').dataset.c)$('bFinal').textContent=revealOn?'Togli i vincitori dallo schermo':'Mostra i vincitori sullo schermo ('+decided.length+'/'+ACT().length+' sfide decise)';
   $('bFinal').className=revealOn?'':'go';$('bFinal').disabled=!revealOn&&!decided.length;
-  $('finalNote').textContent=revealOn?'Sullo schermo: '+decided.map(x=>x.winner===1?x.dj1:x.dj2).join(', '):decided.length?'Decisi: '+decided.map(x=>x.name+' → '+(x.winner===1?x.dj1:x.dj2)).join(' · '):'Decidi il vincitore di ogni sfida, poi mostrali tutti insieme.';
+  $('finalNote').textContent=revealOn?'Sullo schermo: '+decided.map(x=>CDJ.djName(x,x.winner)).join(', '):decided.length?'Decisi: '+decided.map(x=>x.name+' → '+CDJ.djName(x,x.winner)).join(' · '):'Decidi il vincitore di ogni sfida, poi mostrali tutti insieme.';
   const wb=$('winBtns');wb.innerHTML='';
   if(b){
     const A=CDJ.finalScore(D,b,'a'),B=CDJ.finalScore(D,b,'b');
     const lead=A.F!=null&&B.F!=null&&A.F!==B.F?(A.F>B.F?1:2):0;
     if(st==='proclamata'){
-      $('winNote').textContent=endMode?'Deciso: vince '+(b.winner===1?b.dj1:b.dj2)+(revealOn?' (sullo schermo).':' (non ancora mostrato).'):'Sullo schermo: vince '+(b.winner===1?b.dj1:b.dj2)+'.';
+      $('winNote').textContent=endMode?'Deciso: vince '+CDJ.djName(b,b.winner)+(revealOn?' (sullo schermo).':' (non ancora mostrato).'):'Sullo schermo: vince '+CDJ.djName(b,b.winner)+'.';
       const u=el('button',endMode?'Annulla decisione':'Annulla proclamazione');u.type='button';u.onclick=()=>act('unwinner',{id:b.id});wb.append(u);
     }else{
-      $('winNote').textContent=lead?'In testa: '+(lead===1?b.dj1:b.dj2)+' ('+CDJ.fmt(lead===1?A.F:B.F)+' contro '+CDJ.fmt(lead===1?B.F:A.F)+'). Il primo clic chiede conferma.':(A.F==null&&B.F==null?'Ancora nessun voto.':'Parità: scegli tu il vincitore.');
+      $('winNote').textContent=lead?'In testa: '+CDJ.djName(b,lead)+' ('+CDJ.fmt(lead===1?A.F:B.F)+' contro '+CDJ.fmt(lead===1?B.F:A.F)+'). Il primo clic chiede conferma.':(A.F==null&&B.F==null?'Ancora nessun voto.':'Parità: scegli tu il vincitore.');
       [[1,b.dj1],[2,b.dj2]].forEach(([s,n])=>{const k='win'+b.id+s,armed=pending(k);const btn=el('button',armed?'Conferma: vince '+n:(endMode?'Decidi: vince ':'Proclama ')+n);btn.type='button';btn.dataset.c=s;if(s===lead)btn.classList.add('lead');if(armed)btn.classList.add('go');
         btn.onclick=()=>{if(!pending(k)){arm(k);return}delete pend[k];
           const r={j1:A.J,j2:B.J,p1:A.P.pct,p2:B.P.pct,f1:A.F,f2:B.F,v1:A.P.n,v2:B.P.n};act('winner',{id:b.id,side:s,result:r})};
@@ -305,7 +325,7 @@ function render(){
   const mb=$('manBtns');mb.innerHTML='';
   if(b&&st!=='proclamata'){[[1,b.dj1],[2,b.dj2]].forEach(([s,n])=>{const k='man'+b.id+s,armed=pending(k);const btn=el('button',armed?'Conferma: vince '+n+' (a mano)':'Vince '+n);btn.type='button';if(armed)btn.classList.add('go');
     btn.onclick=()=>{if(!pending(k)){arm(k);return}delete pend[k];act('winner',{id:b.id,side:s,result:{manual:1}})};mb.append(btn)})}
-  else if(b){const p=el('span',b.result&&b.result.manual?'Vincitore deciso a mano: '+(b.winner===1?b.dj1:b.dj2)+'. Usa "Annulla decisione" qui sopra per cambiarlo.':'Vincitore già deciso: per cambiarlo usa "Annulla decisione" qui sopra.');p.className='mut small';mb.append(p)}
+  else if(b){const p=el('span',b.result&&b.result.manual?'Vincitore deciso a mano: '+CDJ.djName(b,b.winner)+'. Usa "Annulla decisione" qui sopra per cambiarlo.':'Vincitore già deciso: per cambiarlo usa "Annulla decisione" qui sopra.');p.className='mut small';mb.append(p)}
 
   // giuria
   $('jA').textContent=$('jhA').textContent=b?b.dj1:'DJ 1';$('jB').textContent=$('jhB').textContent=b?b.dj2:'DJ 2';
@@ -432,7 +452,11 @@ $('bExt').onclick=async()=>{const b=cur();if(!b)return;
   const base=b.status==='aperta'&&b.closesAt&&CDJ.left(b)>0?b.closesAt:CDJ.now();b.closesAt=base+30000;b.status='aperta';render();
   $('note').textContent='Aggiungo 30 secondi…';const r=await act('extend',{id:b.id,seconds:30});if(r&&r.ok)$('note').textContent='Aggiunti 30 secondi.'};
 $('bClose').onclick=()=>{const b=cur();if(b)act('close',{id:b.id})};
-$('bLive').onclick=async()=>{const b=cur();if(!b||!D)return;const sc=D.config.screen||(D.config.screen={});const on=sc.wait===1;
+$('playSeg').onclick=async e=>{const x=e.target.closest('button');const b=cur();if(!x||x.disabled||!b||!D)return;const p=+x.dataset.p;
+  const sc=scr();if((sc.playing||0)===p)return;
+  sc.playing=p;if(p)sc.wait=0;render();
+  const r=await act('playing',{id:b.id,side:p});if(r&&r.ok&&p)toast('ON AIR sul ledwall: '+CDJ.djName(b,p),true)};
+$('bLive').onclick=async()=>{const b=cur();if(!b||!D)return;const sc=scr();const on=sc.wait===1;
   if(!on&&stillOpen(b)){toast(ERR.aperta);return}
   sc.wait=on?0:1;render();const r=await act('live',{on:on?1:0});if(r&&r.ok)toast(on?'Sullo schermo: '+b.name:'Sullo schermo: schermata d\'attesa',true)};
 $('bCancel').onclick=async()=>{const b=cur();if(!b)return;const k='cancel'+b.id;if(!pending(k)){arm(k);return}delete pend[k];

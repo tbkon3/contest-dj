@@ -53,6 +53,28 @@ body.mouse #fs{opacity:.85}
 .who small{display:block;font:900 min(5cqh,6cqw)/1 Montserrat;letter-spacing:.12em;color:var(--lime)}
 .who b{display:block;font-size:min(13cqh,15cqw);text-shadow:0 .6cqh 0 #000,0 0 3cqh rgba(200,255,0,.5);white-space:nowrap}
 .dj.lose{filter:grayscale(1) brightness(.35)}
+/* DJ che sta suonando: più grande, bagliore forte, ON AIR ed equalizzatore; l'altro si attenua */
+.dj .dji{transition:transform .7s cubic-bezier(.34,1.56,.64,1),filter .6s ease}
+.dj.play .dji{transform:scale(1.1)}
+.dj.dim .dji{transform:scale(.88);filter:brightness(.42) saturate(.45)}
+.dj.play .frame{animation:float 2.8s ease-in-out infinite,glowon 1.1s ease-in-out infinite}
+@keyframes glowon{0%,100%{filter:drop-shadow(0 0 3cqh rgba(200,255,0,.95))}50%{filter:drop-shadow(0 0 7cqh rgba(200,255,0,1)) drop-shadow(0 0 2cqh #fff)}}
+.onair,.eq{position:absolute;left:50%;z-index:2;opacity:0;visibility:hidden;pointer-events:none}
+.onair{top:0;transform:translate(-50%,-55%) scale(.4);display:flex;align-items:center;gap:1.2cqh;white-space:nowrap;font:900 min(6.5cqh,4.2cqw)/1 Montserrat;letter-spacing:.14em;color:#fff;background:#e5162d;padding:1cqh 2.4cqh;border-radius:1.2cqh;box-shadow:0 0 0 .5cqh #fff,0 0 4cqh rgba(229,22,45,.9);transition:opacity .3s,transform .55s cubic-bezier(.34,1.56,.64,1),visibility 0s .3s}
+.onair i{width:1.8cqh;height:1.8cqh;border-radius:50%;background:#fff;box-shadow:0 0 1.5cqh #fff;animation:rec 1s steps(2,jump-none) infinite}
+@keyframes rec{50%{opacity:.15}}
+.eq{bottom:6%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:.9cqh;height:18%;transition:opacity .4s,visibility 0s .4s}
+.eq i{width:2.2cqh;height:100%;border-radius:.5cqh;background:linear-gradient(#fff,var(--lime));box-shadow:0 0 1.6cqh rgba(200,255,0,.9);transform-origin:bottom;animation:eq .9s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-duration:.62s}.eq i:nth-child(3){animation-duration:.78s;animation-delay:-.3s}.eq i:nth-child(4){animation-duration:.55s}.eq i:nth-child(5){animation-duration:.84s;animation-delay:-.5s}.eq i:nth-child(6){animation-duration:.66s;animation-delay:-.2s}.eq i:nth-child(7){animation-duration:.95s}
+@keyframes eq{0%{transform:scaleY(.18)}100%{transform:scaleY(1)}}
+.dj.play .onair{opacity:1;visibility:visible;transform:translate(-50%,-55%) scale(1);transition:opacity .3s,transform .55s cubic-bezier(.34,1.56,.64,1),visibility 0s}
+.dj.play .eq{opacity:1;visibility:visible;transition:opacity .4s .2s,visibility 0s}
+/* ledwall a colonne larghe: la cornice è quasi alta come lo schermo, l'etichetta va dentro la cornice */
+@container (min-aspect-ratio:13/10){
+  .dj.play .dji{transform:scale(1.06)}
+  .onair{top:5%;transform:translate(-50%,0) scale(.4)}
+  .dj.play .onair{transform:translate(-50%,0) scale(1)}
+}
 /* colonne larghe (una TV per DJ): volto grande e nome affiancato, rivolto verso il centro */
 @container (min-aspect-ratio:13/10){
   .dji{flex-direction:row;gap:3cqw;padding:5cqh 4cqw 14cqh}
@@ -64,7 +86,7 @@ body.mouse #fs{opacity:.85}
 }
 </style>
 <section class="grid" id="grid">
-  <div class="col dj" id="c1"><div class="dji"><div class="frame"><img id="f1" alt=""></div><div class="who mk"><small>DJ</small><b id="n1">—</b></div></div></div>
+  <div class="col dj" id="c1"><div class="dji"><div class="frame"><img id="f1" alt=""><span class="onair"><i></i>ON AIR</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="who mk"><small>DJ</small><b id="n1">—</b></div></div></div>
 
 <style>
 /* colonna centrale */
@@ -120,7 +142,7 @@ body.mouse #fs{opacity:.85}
     </div>
   </div>
 
-  <div class="col dj" id="c2"><div class="dji"><div class="frame"><img id="f2" alt=""></div><div class="who mk"><small>DJ</small><b id="n2">—</b></div></div></div>
+  <div class="col dj" id="c2"><div class="dji"><div class="frame"><img id="f2" alt=""><span class="onair"><i></i>ON AIR</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="who mk"><small>DJ</small><b id="n2">—</b></div></div></div>
 </section>
 
 <style>
@@ -310,6 +332,13 @@ function battleIn(big){
   tl.set(['#c1','#c2','#vVs','#mid .logo','#grid'],{clearProps:'transform'});
 }
 
+// DJ che sta suonando: 0 = nessuno, 1/2 = lato evidenziato
+function setPlaying(p){
+  if(p===cur.playing)return;cur.playing=p;
+  for(const n of [1,2]){const c=$('c'+n);c.classList.toggle('play',p===n);c.classList.toggle('dim',!!p&&p!==n)}
+  if(p&&G)G.fromTo('#flash',{autoAlpha:.25},{autoAlpha:0,duration:.6,ease:'power2.out'});
+}
+
 // --- timer
 const ARC=2*Math.PI*44;$('arc').style.strokeDasharray=ARC;
 function tick(){
@@ -339,7 +368,7 @@ function confetti(){
 }
 function fillWin(b){
   const w=b.winner,r=b.result||{};
-  $('wname').textContent=w===1?b.dj1:b.dj2;CDJ.setFace($('wf'),w===1?b.img1:b.img2,w);
+  $('wname').textContent=CDJ.djName(b,w);CDJ.setFace($('wf'),w===1?b.img1:b.img2,w);
   const tb=$('sbody');tb.innerHTML='';
   const pct=v=>v==null?'–':Math.round(v)+'%';
   [[1,b.dj1,r.j1,r.p1,r.f1],[2,b.dj2,r.j2,r.p2,r.f2]].forEach(([s,n,j,p,f])=>{const tr=document.createElement('tr');if(s===w)tr.className='w';
@@ -403,7 +432,7 @@ function fcard(x){
   const w=x.winner,c=document.createElement('div');c.className='fcard';
   const t=document.createElement('div');t.className='mtag mk';const ts=document.createElement('span');ts.textContent=x.name;t.append(ts);
   const f=document.createElement('div');f.className='frame';const im=document.createElement('img');CDJ.setFace(im,w===1?x.img1:x.img2,w);im.alt='';f.append(im);
-  const n=document.createElement('div');n.className='wn mk';n.textContent=w===1?x.dj1:x.dj2;
+  const n=document.createElement('div');n.className='wn mk';n.textContent=CDJ.djName(x,w);
   const fs=document.createElement('div');fs.className='fs';const fv=x.result&&(w===1?x.result.f1:x.result.f2);fs.textContent=fv!=null?'Finale '+CDJ.fmt(fv):'';
   c.append(t,f,n,fs);return c;
 }
@@ -445,7 +474,7 @@ function render(s){
   const showCount=!!s.screen&&s.screen.count===1;stage.classList.toggle('nocount',!showCount);stage.classList.toggle('nostats',!(s.screen&&s.screen.stats===1));
   const finalOn=!!s.screen&&s.screen.reveal===1,wasFinal=stage.classList.contains('final');
   stage.classList.toggle('final',finalOn);
-  if(finalOn){renderFinal(s);first=false;return}else if(wasFinal||finalShown)hideFinal();
+  if(finalOn){setPlaying(0);renderFinal(s);first=false;return}else if(wasFinal||finalShown)hideFinal();
   const perBattle=!s.screen||s.screen.mode==='sfida';
   const waiting=!!s.screen&&s.screen.wait===1,wasWaiting=stage.classList.contains('waiting');stage.classList.toggle('waiting',waiting);
   // dalla sfida alla schermata d'attesa: lampo e tabellone che rientra
@@ -453,7 +482,7 @@ function render(s){
   if(waiting){renderWait(s);fitAll()}else waitKey='';
   const enterBattle=!waiting&&wasWaiting&&!first&&!!s.battle&&s.battle.id===cur.id;
   const b=s.battle;cur.b=b;
-  if(!b){if(cur.id){cur.id=null;if(cur.winShown)hideWin();$('n1').textContent='—';$('n2').textContent='—';$('bname').textContent='New Contest DJ'}show('vIdle');return}
+  if(!b){setPlaying(0);if(cur.id){cur.id=null;if(cur.winShown)hideWin();$('n1').textContent='—';$('n2').textContent='—';$('bname').textContent='New Contest DJ'}show('vIdle');return}
   if(b.id!==cur.id){cur.id=b.id;cur.count=-1;if(cur.winShown)hideWin();intro(b);if(first)cur.wantIn=null;else if(!waiting&&wasWaiting)cur.wantIn=true}
   else if(enterBattle)cur.wantIn=true;
   else if(b.dj1!==$('n1').textContent||b.dj2!==$('n2').textContent||b.name!==$('bname').textContent||(b.img1||'')!==($('f1').dataset.k||'')||(b.img2||'')!==($('f2').dataset.k||'')){$('f1').dataset.k=b.img1||'';$('f2').dataset.k=b.img2||'';$('n1').textContent=b.dj1;$('n2').textContent=b.dj2;$('bname').textContent=b.name;CDJ.setFace($('f1'),b.img1,1);CDJ.setFace($('f2'),b.img2,2)}
@@ -467,6 +496,7 @@ function render(s){
   else if(mode==='proclamata'&&!perBattle){$('closedTxt').textContent='Verdetto alla fine delle sfide';show('vClosed')}
   else if(mode==='proclamata'){show('vVs');if(cur.winShown!==b.id){cur.winShown=b.id;reveal(b,first)}}
   else show('vVs'); // sfida presentata dalla regia: DJ contro DJ
+  setPlaying(mode==='attesa'&&!waiting?(s.screen&&s.screen.playing)||0:0);
   if((mode!=='proclamata'||!perBattle)&&(cur.winShown||$('c1').classList.contains('lose')||$('c2').classList.contains('lose')))hideWin();
   // l'ingresso parte dopo show(): così l'animazione della vista non lo sovrascrive
   if(cur.wantIn!=null&&!waiting){battleIn(cur.wantIn);cur.wantIn=null}

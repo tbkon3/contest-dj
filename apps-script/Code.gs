@@ -119,11 +119,33 @@ function syncVotes() {
 
 function weight(c) { return Math.min(100, Math.max(0, num(c.peso_giuria, 70))); }
 
+// DJ che sta suonando (evidenziato sullo schermo): salvato come "idSfida|lato", vale solo per la sfida in corso
+function playingSide(c) {
+  const p = String(c.suona || '').split('|');
+  return p[0] && p[0] === String(c.sfida_corrente) && (p[1] === '1' || p[1] === '2') ? Number(p[1]) : 0;
+}
+function clearPlaying() { setCfg('suona', ''); }
+
+// cancella i voti del pubblico di una sfida e apre un nuovo giro: i telefoni possono rivotare
+function dropVotes(id) {
+  const props = PROPS.getProperties();
+  Object.keys(props).forEach(k => { if (k.indexOf('V|' + id + '|') === 0) PROPS.deleteProperty(k); });
+  PROPS.setProperty('r_' + id, String(Date.now()));
+}
+
+// la sfida in corso non c'è più (tolta da stasera o eliminata): passa alla prima attiva e lo schermo torna all'attesa
+function moveCurrentAway() {
+  const rest = battles().filter(x => x.active);
+  setCfg('sfida_corrente', rest.length ? rest[0].id : '');
+  setCfg('attesa', 1);
+}
+
 function screenCfg(c) {
   return {
     w: num(c.schermo_w, 0), h: num(c.schermo_h, 0), count: num(c.mostra_voti, 1) ? 1 : 0, stats: num(c.mostra_esito, 1) ? 1 : 0,
     wait: num(c.attesa, 1) ? 1 : 0, l1: String(c.attesa_riga1 || ''), l2: String(c.attesa_riga2 || ''),
-    mode: String(c.proclamazione || 'fine') === 'sfida' ? 'sfida' : 'fine', reveal: num(c.rivela, 0) ? 1 : 0
+    mode: String(c.proclamazione || 'fine') === 'sfida' ? 'sfida' : 'fine', reveal: num(c.rivela, 0) ? 1 : 0,
+    playing: playingSide(c)
   };
 }
 
@@ -320,7 +342,18 @@ function admin(d, c) {
       // non si cambia sfida mentre il pubblico sta votando: il QR sparirebbe dallo schermo
       const cb = all.find(x => x.id === String(c.sfida_corrente));
       if (cb && cb.id !== id && cb.status === 'aperta') return { ok: false, error: 'aperta' };
+      if (String(c.sfida_corrente) !== id) clearPlaying();
       setCfg('sfida_corrente', id); return { ok: true };
+    }
+    case 'playing': {
+      // evidenzia sul ledwall il DJ che sta suonando (0 = nessuno); solo durante la presentazione della sfida
+      const side = num(d.side, -1), pb = battles().find(x => x.id === id);
+      if (side !== 0 && side !== 1 && side !== 2) return { ok: false, error: 'dati' };
+      if (!pb || !pb.active || String(c.sfida_corrente) !== id) return { ok: false, error: 'sfida' };
+      if (side && pb.status !== 'attesa') return { ok: false, error: pb.status === 'aperta' ? 'aperta' : 'stato' };
+      setCfg('suona', side ? id + '|' + side : '');
+      if (side) setCfg('attesa', 0);
+      return { ok: true };
     }
     case 'live': {
       // tasto "Sfida sullo schermo": acceso = la sfida in corso è sul ledwall, spento = schermata d'attesa
@@ -335,11 +368,10 @@ function admin(d, c) {
       const xb = battles().find(x => x.id === id);
       if (!xb || !xb.active) return { ok: false, error: 'sfida' };
       if (xb.status === 'proclamata') return { ok: false, error: 'proclamata' };
-      const props = PROPS.getProperties();
-      Object.keys(props).forEach(k => { if (k.indexOf('V|' + id + '|') === 0) PROPS.deleteProperty(k); });
-      PROPS.setProperty('r_' + id, String(Date.now()));
+      dropVotes(id);
       setCell(id, COL.stato, 'attesa'); setCell(id, COL.chiude, '');
       syncVotes();
+      clearPlaying();
       setCfg('sfida_corrente', id); setCfg('attesa', 0);
       return { ok: true };
     }
@@ -351,7 +383,7 @@ function admin(d, c) {
       if (on && all.filter(x => x.active).length >= MAX_ACTIVE) return { ok: false, error: 'max_attive' };
       if (!on && ab.status === 'aperta') return { ok: false, error: 'aperta' };
       ensureActiveCol(); setCell(id, COL.attiva, on ? 1 : 0);
-      if (!on && String(c.sfida_corrente) === id) { const rest = battles().filter(x => x.active); setCfg('sfida_corrente', rest.length ? rest[0].id : ''); setCfg('attesa', 1); }
+      if (!on && String(c.sfida_corrente) === id) moveCurrentAway();
       if (on && !battles().some(x => x.active && x.id === String(c.sfida_corrente))) setCfg('sfida_corrente', id);
       return { ok: true };
     }
@@ -366,6 +398,7 @@ function admin(d, c) {
       setCfg('sfida_corrente', id);
       setCfg('attesa', 0);
       setCfg('rivela', 0);
+      clearPlaying();
       return { ok: true };
     }
     case 'extend': {
@@ -382,9 +415,8 @@ function admin(d, c) {
     case 'sync':
       syncVotes(); return { ok: true };
     case 'reset': {
-      const props = PROPS.getProperties();
-      Object.keys(props).forEach(k => { if (k.indexOf('V|' + id + '|') === 0) PROPS.deleteProperty(k); });
-      PROPS.setProperty('r_' + id, String(Date.now()));
+      if (String(c.suona || '').indexOf(id + '|') === 0) clearPlaying();
+      dropVotes(id);
       setCfg('rivela', 0);
       syncVotes();
       const r = battleRow(id);
@@ -398,6 +430,7 @@ function admin(d, c) {
       sh('Sfide').getRange(r, COL.stato).setValue('proclamata');
       sh('Sfide').getRange(r, COL.chiude, 1, 3).setValues([['', side, JSON.stringify(d.result || {}).slice(0, 2000)]]);
       setCfg('sfida_corrente', id);
+      clearPlaying();
       // proclamazione dopo ogni sfida: il vincitore deve vedersi, quindi la sfida va sullo schermo
       if (String(c.proclamazione || 'fine') === 'sfida') setCfg('attesa', 0);
       syncVotes();
@@ -445,7 +478,7 @@ function admin(d, c) {
       const db = battles().find(x => x.id === id);
       if (db && db.status === 'aperta') return { ok: false, error: 'aperta' };
       const r = battleRow(id); if (r > 0) sh('Sfide').deleteRow(r);
-      if (String(c.sfida_corrente) === id) { const rest = battles().filter(x => x.active); setCfg('sfida_corrente', rest.length ? rest[0].id : ''); setCfg('attesa', 1); }
+      if (String(c.sfida_corrente) === id) moveCurrentAway();
       return { ok: true };
     }
     case 'config': {

@@ -73,6 +73,11 @@ Sezioni, nell'ordine:
      - **Chiudi votazione**;
      - **Annulla votazione**: cancella i voti del pubblico di quel giro e riporta lo schermo sulla sfida, pronta a ripartire. I voti della giuria restano;
      - **Azzera voti e verdetto**.
+   - **In console** (facoltativo): tre tasti «Nessuno», «DJ 1» e «DJ 2» con i nomi veri, per indicare chi sta suonando:
+     - sul ledwall il DJ che suona si ingrandisce, ha un bagliore pulsante, l'etichetta rossa **ON AIR** e un equalizzatore animato sulla foto; l'altro si scurisce e rimpicciolisce;
+     - sui telefoni compare «Ora suona …»;
+     - funziona solo durante la presentazione della sfida, e se lo schermo era sull'attesa porta la sfida sullo schermo;
+     - si spegne da solo quando apri la votazione, annulli, azzeri, proclami o cambi sfida.
    - Mentre la votazione è aperta non si può cambiare sfida né tornare alla schermata d'attesa: prima si chiude o si annulla.
    - I tasti hanno un effetto 3D: si abbassano quando li premi. Gli errori compaiono in un avviso in basso.
 3. **Proclamazione**:
@@ -118,6 +123,7 @@ Sezioni, nell'ordine:
   - poi votazione chiusa;
   - poi proclamazione, se la modalità è «dopo ogni sfida».
 - La rivelazione finale dei vincitori copre tutto, finché la regia non la spegne.
+- DJ in console: chiave `suona` in `Config`, salvata come `idSfida|lato`. Vale solo se la sfida è quella in corso ed è in presentazione.
 - Passaggi animati:
   - **dall'attesa alla sfida**: lampo, i DJ entrano dai lati ruotando, il logo cade, il nome della sfida si srotola, il «VS» sbatte al centro e lo schermo dà una scossa;
   - **dalla sfida all'attesa**: lampo e tabellone che rientra.
@@ -160,12 +166,12 @@ Sezioni, nell'ordine:
 
 ```
 cd tests && npm install
-node test.js        # backend in un foglio simulato (156 prove)
+node test.js        # backend in un foglio simulato (171 prove)
 node score.js       # calcolo dei punteggi (11 prove)
 node server.js &    # sito locale con backend simulato su :8788
 python3 e2e.py          # browser: votazioni, regia, schermo (33 prove)
 python3 e2e_serata.py   # browser: sfide attive, QR giuria, foto (23 prove)
-python3 e2e_regia_live.py  # browser: tasto sfida sullo schermo, annulla votazione, tasti 3D, animazione di ingresso (28 prove)
+python3 e2e_regia_live.py  # browser: tasto sfida sullo schermo, annulla votazione, tasti 3D, animazione di ingresso, ON AIR (36 prove)
 ```
 
 I test nel browser usano Playwright per Python (`pip install playwright && playwright install chromium`) e Pillow per l'immagine di prova.

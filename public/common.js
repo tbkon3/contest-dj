@@ -69,6 +69,8 @@ window.CDJ = (() => {
     if (!photoCache[k]) photoCache[k] = get({ a: 'photo', key: k }).then(r => r.ok ? r.data : r.error === 'non_trovata' ? null : Promise.reject(r)).catch(e => { delete photoCache[k]; return e && e.ok === false && e.error === 'non_trovata' ? null : 'retry'; });
     return photoCache[k];
   }
+  // nome del DJ di un lato della sfida (1 o 2)
+  const djName = (b, side) => (Number(side) === 2 ? b.dj2 : b.dj1);
   function setFace(img, k, side) {
     k = String(k || '').toLowerCase();
     if (!k || FACES[k]) { img.dataset.pk = ''; img.src = face(k, side); return; }
@@ -77,5 +79,5 @@ window.CDJ = (() => {
     // errore di rete: riprova tra 5 secondi finché l'immagine mostra ancora questo DJ
     loadPhoto(k).then(d => { if (img.dataset.pk !== k) return; if (d === 'retry') setTimeout(() => { if (img.dataset.pk === k) { img.dataset.pk = ''; setFace(img, k, side); } }, 5000); else if (d) img.src = d; });
   }
-  return { API, get, post, token, store, norm, avg, fmt, publicScore, juryScore, finalScore, qrSvg, FACES, face, setFace, syncClock, now, left };
+  return { API, get, post, token, store, norm, avg, fmt, publicScore, juryScore, finalScore, qrSvg, FACES, face, setFace, djName, syncClock, now, left };
 })();

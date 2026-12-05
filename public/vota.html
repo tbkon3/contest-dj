@@ -53,9 +53,11 @@ function render(){
   const b=st.battle;
   document.getElementById('bname').textContent=b?b.name:'';
   if(!CDJ.API)return msg('Quasi pronti','Il sistema di voto non è ancora configurato.');
+  const pl=b&&b.status==='attesa'&&st.screen&&st.screen.wait!==1?st.screen.playing:0;
+  if(pl)return msg('Ora suona '+CDJ.djName(b,pl),'La votazione si apre dopo le performance. Questa pagina si aggiorna da sola.');
   if(!b||b.status==='attesa')return msg('Attendi','La votazione non è ancora aperta. Questa pagina si aggiorna da sola.');
-  if(st.screen.reveal===1){const won=st.list.filter(x=>x.status==='proclamata'&&x.winner).map(x=>x.winner===2?x.dj2:x.dj1);if(won.length)return msg(won.length===1?'Ha vinto '+won[0]:'Vincitori','',won.length>1?won:null)}
-  if(b.status==='proclamata'&&st.screen.mode==='sfida')return msg('Ha vinto '+(b.winner===2?b.dj2:b.dj1),'Grazie per aver votato! Tieni aperta questa pagina per la prossima sfida.');
+  if(st.screen.reveal===1){const won=st.list.filter(x=>x.status==='proclamata'&&x.winner).map(x=>CDJ.djName(x,x.winner));if(won.length)return msg(won.length===1?'Ha vinto '+won[0]:'Vincitori','',won.length>1?won:null)}
+  if(b.status==='proclamata'&&st.screen.mode==='sfida')return msg('Ha vinto '+CDJ.djName(b,b.winner),'Grazie per aver votato! Tieni aperta questa pagina per la prossima sfida.');
   if(b.status==='proclamata')return msg('Votazione chiusa','Grazie! I vincitori saranno annunciati alla fine delle sfide.');
   if(CDJ.store(vkey(b)))return msg('Grazie!','Il tuo voto per questa sfida è registrato.');
   if(b.status!=='aperta'||CDJ.left(b)===0)return msg('Votazione chiusa','Tieni aperta questa pagina per la prossima sfida.');
@@ -92,7 +94,7 @@ async function submit(){
 async function load(){
   try{const r=await CDJ.get({a:'state'});if(r.ok){CDJ.syncClock(r.now);
     const changed=!st.battle||!r.battle||st.battle.id!==r.battle?.id||st.battle.status!==r.battle?.status||st.battle.round!==r.battle?.round||st.battle.closesAt!==r.battle?.closesAt;
-    const sk=JSON.stringify([r.screen&&r.screen.reveal,r.screen&&r.screen.mode,(r.list||[]).map(x=>[x.id,x.winner])]);const sChanged=sk!==st.sk;st.sk=sk;
+    const sk=JSON.stringify([r.screen&&r.screen.reveal,r.screen&&r.screen.mode,r.screen&&r.screen.playing,r.screen&&r.screen.wait,(r.list||[]).map(x=>[x.id,x.winner])]);const sChanged=sk!==st.sk;st.sk=sk;
     st.screen=r.screen||{};st.list=r.list||[];st.battle=r.battle;if((changed||sChanged)&&!st.sending){delete view.dataset.form;render()}}}
   catch(e){if(!st.battle)msg('Nessuna connessione','Controlla la rete: la pagina riprova da sola.')}
 }

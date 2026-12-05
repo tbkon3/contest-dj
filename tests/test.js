@@ -219,4 +219,29 @@ t('eliminare la sfida corrente riporta all\'attesa',adm('delBattle',{id:'s1'}).o
 for(const b of S.get({a:'admin',pin:A}).battles)adm('active',{id:b.id,on:0});
 t('senza sfide attive il tasto non si accende',adm('live',{on:1}).error==='non_attiva'&&scr().wait===1);
 
+// --- DJ che sta suonando
+S=make();
+const pl=()=>st().screen.playing;
+t('di default nessuno evidenziato',pl()===0);
+t('evidenzia DJ 1',adm('playing',{id:'s1',side:1}).ok&&pl()===1);
+t('evidenziare porta la sfida sullo schermo',st().screen.wait===0);
+t('passa a DJ 2',adm('playing',{id:'s1',side:2}).ok&&pl()===2);
+t('nessuno',adm('playing',{id:'s1',side:0}).ok&&pl()===0);
+t('lato non valido',adm('playing',{id:'s1',side:3}).error==='dati');
+t('solo sulla sfida in corso',adm('playing',{id:'s2',side:1}).error==='sfida');
+adm('playing',{id:'s1',side:1});
+t('cambiare sfida spegne l\'evidenziazione',adm('select',{id:'s2'}).ok&&pl()===0&&(adm('select',{id:'s1'}),pl()===0));
+adm('playing',{id:'s1',side:2});adm('open',{id:'s1',duration:60});
+t('aprire la votazione la spegne',pl()===0);
+t('durante il voto non si evidenzia',adm('playing',{id:'s1',side:1}).error==='aperta');
+t('togliere l\'evidenziazione è sempre permesso',adm('playing',{id:'s1',side:0}).ok);
+adm('cancel',{id:'s1'});adm('playing',{id:'s1',side:1});
+t('annulla votazione la spegne',(adm('open',{id:'s1',duration:60}),adm('cancel',{id:'s1'}),pl()===0));
+adm('playing',{id:'s1',side:1});adm('reset',{id:'s1'});
+t('azzera la spegne',pl()===0);
+adm('open',{id:'s1',duration:60});adm('close',{id:'s1'});
+t('a votazione chiusa non si evidenzia',adm('playing',{id:'s1',side:1}).error==='stato');
+adm('winner',{id:'s1',side:1,result:{manual:1}});
+t('sfida proclamata: niente evidenziazione',pl()===0&&adm('playing',{id:'s1',side:2}).error==='stato');
+
 console.log('\nTest superati:',pass,' falliti:',fail);
