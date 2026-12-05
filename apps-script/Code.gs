@@ -205,7 +205,7 @@ function doPost(e) {
     }
     if (String(d.pin) !== String(c.pin)) return out({ ok: false, error: 'pin' });
     const r = admin(d, c);
-    CACHE.remove('state');
+    CACHE.remove('state'); CACHE.remove('bl');
     return out(r);
   } catch (err) {
     return out({ ok: false, error: String(err) });
@@ -214,9 +214,20 @@ function doPost(e) {
   }
 }
 
+// Stato delle sfide tenuto in memoria per 5 secondi: i voti non leggono il foglio (limite di letture simultanee).
+// Ogni azione della regia lo svuota, quindi apertura, chiusura e azzeramento valgono subito.
+function battlesCached() {
+  const s = CACHE.get('bl');
+  if (s) return JSON.parse(s);
+  const list = battles();
+  CACHE.put('bl', JSON.stringify(list), 5);
+  return list;
+}
+
 function vote(d) {
-  const b = battles().find(x => x.id === String(d.battleId));
+  const b = battlesCached().find(x => x.id === String(d.battleId));
   if (!b || b.status !== 'aperta') return { ok: false, error: 'chiusa' };
+  if (b.closesAt && Date.now() > b.closesAt + GRACE_MS) return { ok: false, error: 'chiusa' };
   const tok = String(d.token || '').slice(0, 64);
   if (tok.length < 8) return { ok: false, error: 'token' };
   const choice = Number(d.choice);
