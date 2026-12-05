@@ -23,7 +23,7 @@ body.mouse #fs{opacity:.85}
 </head>
 <body>
 <button id="fs" type="button">Schermo intero</button>
-<div id="stage">
+<div id="stage" class="boot">
 
 <style>
 /* scenografia: fasci di luce, fumo, console in basso */
@@ -100,6 +100,10 @@ body.mouse #fs{opacity:.85}
 @container (min-aspect-ratio:7/5){.logo{height:10cqh}.qr svg{height:min(62cqh,40cqw)}.ring{width:min(30cqh,16cqw)}.side .big{font-size:min(20cqh,10cqw)}}
 /* formati stretti: QR sopra, timer e conteggio sotto */
 @container (max-aspect-ratio:6/5){#vOpen.vopen{display:flex;flex-wrap:wrap;align-content:center;gap:2cqh 8cqw}.vopen .qr{order:-1;flex-basis:100%;max-width:max-content}.qr svg{height:min(44cqh,70cqw)}.ring{width:min(15cqh,22cqw)}.side .big{font-size:min(11cqh,14cqw)}}
+/* avvio o nessuna sfida attiva: solo logo e titolo, niente cornici vuote */
+#stage.boot #c1,#stage.boot #c2,#stage.boot .banner,#stage.empty #c1,#stage.empty #c2,#stage.empty .banner{visibility:hidden}
+#stage.boot #vIdle .title{animation:bootpulse 1.6s ease-in-out infinite}
+@keyframes bootpulse{50%{opacity:.55;transform:scale(.97)}}
 </style>
   <div class="col mid" id="mid">
     <img class="logo" src="/img/logo.jpg" alt="Life Club · 85 Club">
@@ -419,6 +423,7 @@ if(document.fonts)document.fonts.ready.then(()=>fitAll());
 function fitAll(){document.querySelectorAll('.wl2,.banner,.mtag').forEach(fitText)}
 addEventListener('resize',()=>setTimeout(fitAll,50));
 function render(s){
+  stage.classList.remove('boot');stage.classList.toggle('empty',!s.battle);
   if(!s)return;cur.state=s;
   if(!fromUrl&&s.screen&&(s.screen.w!==scr.w||s.screen.h!==scr.h)){scr={w:s.screen.w||0,h:s.screen.h||0};fit()}
   const showCount=!!s.screen&&s.screen.count===1;stage.classList.toggle('nocount',!showCount);stage.classList.toggle('nostats',!(s.screen&&s.screen.stats===1));
